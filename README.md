@@ -442,7 +442,8 @@ Urutan yang disarankan di server baru (login sebagai Admin):
    Guru dan wajib ganti password saat login pertama. Bagikan daftar akun lewat
    **Cetak PDF → Daftar Akun**.
 4. **Semester & Kenaikan → + Buka Semester Baru**: isi tahun ajaran, semester, tanggal mulai
-   dan selesai. Ikuti wizard: tambah kelas (nama, tingkat, wali kelas), atur **Jam Pelajaran**
+   dan selesai. Ikuti wizard: tambah kelas (nama, tingkat, wali kelas; satu per satu atau
+   sekaligus lewat **Import CSV → Kelas**), atur **Jam Pelajaran**
    dan **Jadwal Pelajaran**, import/tambah siswa ke kelasnya, lalu **Aktifkan Semester**.
 5. **Hari Libur**: masukkan tanggal libur nasional/sekolah (input kehadiran diblokir dan
    tanggal itu tidak dihitung sebagai sesi yang seharusnya diisi).
@@ -496,9 +497,18 @@ semester.
      disalin semua, lalu langsung ke langkah 6.
    - Genap → Ganjil (ganti tahun ajaran): kelas, anggota kelas, sekretaris, dan jadwal tidak
      tercentang, karena siswa naik kelas. Jam pelajaran boleh disalin.
-3. **Kelas Semester Baru**: tambah kelas satu per satu (**+ Tambah Kelas**). Sistem tidak
-   mengisi nama atau tingkat kelas secara otomatis. Atur juga **Jam Pelajaran** dan **Jadwal**.
+3. **Kelas Semester Baru**: tambah kelas satu per satu (**+ Tambah Kelas**) atau banyak sekaligus
+   lewat tombol **Import CSV** di halaman Data Kelas (kolom `nama; tingkat; wali_kelas`; tingkat
+   7–12 atau VII–XII; wali kelas = NIP guru, atau username bila guru tanpa NIP, boleh kosong).
+   Kelas dicocokkan dengan nama di semester tujuan: yang sudah ada diperbarui tingkat dan walinya.
+   Sistem tidak mengisi nama atau tingkat kelas secara otomatis. Atur juga **Jam Pelajaran** dan **Jadwal**.
 4. **Kenaikan Kelas** (hanya saat ganti tahun ajaran): lihat [bagian 7](#7-cara-melakukan-kenaikan-kelas).
+   **Guru ganti mapel di semester baru**: ubah **Mapel Diampu** di Data Guru → Ubah (maks. 2). Jadwal
+   semester lama tidak diubah, jadi rekap dan riwayat semester itu tetap memakai mapel lama; aplikasi
+   menampilkan peringatan berisi semester yang masih memakai mapel lama. Saat menyalin jadwal ke
+   semester baru, slot mapel lama tidak ikut disalin; slot yang terlanjur ada di semester baru tampil
+   "(guru tidak lagi mengampu mapel ini)" di Jadwal Pelajaran dan cukup diganti. Guru yang sudah
+   punya jadwal tetap tidak bisa dihapus (nonaktifkan bila keluar).
 5. **Guru & Siswa Baru**: tambah guru/siswa baru secara manual atau import CSV, dan tempatkan
    siswa baru di kelasnya (tombol **Siswa Tanpa Kelas** membantu menemukan yang belum punya kelas).
 6. **Aktifkan Semester**. Tombol hanya bisa ditekan bila syarat terpenuhi (ada kelas, dan saat
@@ -575,9 +585,11 @@ sudo bash /var/www/kehadiran/deploy/update.sh
 ```
 
 Skrip ini berurutan: backup database ke `/var/backups/kehadiran/NAMADB-TANGGAL-JAM.sql.gz`
-(hanya bisa dibaca root) → `git pull --ff-only` → `composer install --no-dev` → mengatur ulang
-hak akses folder → reload PHP-FPM dan web server. Bila satu langkah gagal, skrip berhenti
-(backup gagal = kode tidak disentuh). `schema.sql` **tidak pernah** dijalankan oleh skrip ini.
+(hanya bisa dibaca root) → `git pull --ff-only` → `composer install --no-dev` → penyesuaian
+struktur database → mengatur ulang hak akses folder → reload PHP-FPM dan web server. Bila satu
+langkah gagal, skrip berhenti (backup gagal = kode tidak disentuh). `schema.sql` **tidak pernah**
+dijalankan oleh skrip ini; penyesuaian struktur hanya berupa `ALTER` kecil yang aman diulang dan
+tidak menghapus data (saat ini: jenis import `kelas` pada `import_log.jenis`).
 Folder lain: tambahkan `--dir=FOLDER`. Log ada di `/var/log/kehadiran-install.log`.
 
 **Pembaruan manual** (backup dulu, lihat di bawah):
@@ -588,6 +600,12 @@ cd /var/www/kehadiran && sudo git pull && sudo composer install --no-dev --optim
 
 ```bash
 sudo chown -R root:www-data /var/www/kehadiran && sudo chown -R www-data:www-data /var/www/kehadiran/storage && sudo systemctl reload php8.3-fpm
+```
+
+Pada pembaruan manual, jalankan juga penyesuaian struktur database (aman diulang):
+
+```bash
+sudo mysql kehadiran -e "ALTER TABLE import_log MODIFY jenis ENUM('guru','siswa','mapel','kelas') NOT NULL"
 ```
 
 **Backup database** (setiap hari disarankan; simpan salinannya di luar server):

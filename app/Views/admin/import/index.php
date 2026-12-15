@@ -27,7 +27,14 @@ $keterangan = [
         'Kolom: <code>kode; nama</code>',
         'Data dicocokkan berdasarkan kode: cocok &rarr; Update nama, tidak cocok &rarr; Baru.',
     ],
+    'kelas' => [
+        'Kolom: <code>nama; tingkat; wali_kelas</code>',
+        'Tingkat 7&ndash;12 atau VII&ndash;XII. Wali kelas diisi NIP guru (atau username jika guru tanpa NIP); boleh kosong.',
+        'Data dicocokkan berdasarkan nama kelas di semester tujuan: cocok &rarr; Update tingkat dan wali (wali kosong = wali lama tetap), tidak cocok &rarr; Baru.',
+        'Satu guru maksimal menjadi wali satu kelas per semester; pertukaran wali antar kelas dalam satu file diperbolehkan.',
+    ],
 ];
+$pakaiSemester = in_array($jenis, CsvImportService::PAKAI_SEMESTER, true);
 ?>
 <h1 class="h4 mb-3">Import CSV</h1>
 
@@ -54,14 +61,14 @@ $keterangan = [
                 </ul>
                 <a href="<?= e(url('/templates/template_' . $jenis . '.csv')) ?>" class="btn btn-outline-secondary btn-sm mb-3" download>Unduh Template CSV</a>
 
-                <?php if ($jenis === 'siswa' && $semesters === []): ?>
-                    <div class="alert alert-info mb-0">Belum ada semester Aktif atau Draft untuk menempatkan siswa.</div>
+                <?php if ($pakaiSemester && $semesters === []): ?>
+                    <div class="alert alert-info mb-0">Belum ada semester Aktif atau Draft untuk <?= $jenis === 'kelas' ? 'menambah kelas' : 'menempatkan siswa' ?>.</div>
                 <?php else: ?>
                     <form method="post" action="<?= e(url('/admin/import/' . $jenis)) ?>" enctype="multipart/form-data" novalidate data-form-wajib>
                         <?= csrf_field() ?>
-                        <?php if ($jenis === 'siswa'): ?>
+                        <?php if ($pakaiSemester): ?>
                             <div class="mb-3">
-                                <label for="semester" class="form-label">Semester tujuan (penempatan kelas)</label>
+                                <label for="semester" class="form-label">Semester tujuan<?= $jenis === 'siswa' ? ' (penempatan kelas)' : '' ?></label>
                                 <select id="semester" name="semester" class="form-select" required>
                                     <?php foreach ($semesters as $s): ?>
                                         <option value="<?= (int) $s['id'] ?>"<?= selected($s['id'], $semester['id'] ?? '') ?>>

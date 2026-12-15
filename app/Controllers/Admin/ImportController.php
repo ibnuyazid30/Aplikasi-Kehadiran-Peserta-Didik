@@ -27,7 +27,7 @@ use Throwable;
 final class ImportController extends AdminController
 {
     private const SESSION_KEY = '_import';
-    private const JENIS = ['guru', 'siswa', 'mapel'];
+    private const JENIS = ['guru', 'siswa', 'mapel', 'kelas'];
 
     public function index(Request $request): Response
     {
@@ -55,7 +55,7 @@ final class ImportController extends AdminController
         CsvImportService::bersihkan();
 
         $semester = null;
-        if ($jenis === 'siswa') {
+        if (in_array($jenis, CsvImportService::PAKAI_SEMESTER, true)) {
             $semester = Semester::find($request->int('semester'));
             if ($semester === null || $semester['status'] === 'arsip') {
                 Session::alert('danger', 'Pilih semester tujuan yang berstatus Aktif atau Draft.');
@@ -190,7 +190,7 @@ final class ImportController extends AdminController
     // -----------------------------------------------------------------
 
     /**
-     * Semester bawaan pada form import siswa: ?semester= (bila Aktif/Draft), lalu semester aktif.
+     * Semester bawaan pada form import siswa/kelas: ?semester= (bila Aktif/Draft), lalu semester aktif.
      */
     private function semesterAwal(Request $request, array $semesters): ?array
     {
@@ -249,7 +249,7 @@ final class ImportController extends AdminController
 
     private function semesterInfo(array $info): ?array
     {
-        if ($info['jenis'] !== 'siswa') {
+        if (!in_array($info['jenis'], CsvImportService::PAKAI_SEMESTER, true)) {
             return null;
         }
         $semester = Semester::find((int) $info['semester_id']);

@@ -88,7 +88,7 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], f
 
     // Import CSV (guru, siswa, mapel)
     $r->get('/import', [ImportController::class, 'index']);
-    $r->post('/import/{jenis:guru|siswa|mapel}', [ImportController::class, 'upload']);
+    $r->post('/import/{jenis:guru|siswa|mapel|kelas}', [ImportController::class, 'upload']);
     $r->get('/import/pratinjau/{token:[a-f0-9]+}', [ImportController::class, 'pratinjau']);
     $r->post('/import/pratinjau/{token:[a-f0-9]+}/proses', [ImportController::class, 'proses']);
     $r->post('/import/pratinjau/{token:[a-f0-9]+}/batal', [ImportController::class, 'batal']);

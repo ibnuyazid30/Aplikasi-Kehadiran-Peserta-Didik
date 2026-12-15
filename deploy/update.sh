@@ -6,8 +6,10 @@
 #   sudo bash /var/www/kehadiran/deploy/update.sh [--dir=FOLDER]
 #
 # Urutan: backup database -> git pull -> composer install ->
-#         atur ulang hak akses -> reload PHP-FPM dan web server.
-# schema.sql TIDAK PERNAH dijalankan oleh skrip ini.
+#         penyesuaian struktur database -> atur ulang hak akses ->
+#         reload PHP-FPM dan web server.
+# schema.sql TIDAK PERNAH dijalankan oleh skrip ini; perubahan struktur
+# hanya berupa ALTER kecil yang aman diulang dan tidak menghapus data.
 # =====================================================================
 
 set -Eeuo pipefail
@@ -72,7 +74,20 @@ langkah "Memasang dependensi PHP (composer install)"
 ( cd "$DIR" && COMPOSER_ALLOW_SUPERUSER=1 jalan composer install --no-dev --optimize-autoloader --no-interaction ) \
     || mati "composer install gagal (lihat $LOG)."
 
-# 4. Hak akses
+# 4. Struktur database
+langkah "Menyesuaikan struktur database"
+sql_root() { mysql --protocol=socket -uroot -N -B "$DB_NAMA" -e "$1" 2>>"$LOG"; }
+JENIS_IMPORT="$(sql_root "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'import_log' AND COLUMN_NAME = 'jenis'")" \
+    || mati "Struktur tabel import_log tidak dapat dibaca (lihat $LOG)."
+if [[ "$JENIS_IMPORT" != *"'kelas'"* ]]; then
+    sql_root "ALTER TABLE import_log MODIFY jenis ENUM('guru','siswa','mapel','kelas') NOT NULL" \
+        || mati "Gagal menambah jenis import 'kelas' pada import_log (lihat $LOG)."
+    echo "    import_log.jenis: ditambah 'kelas' (import CSV kelas)."
+else
+    echo "    Struktur database sudah sesuai."
+fi
+
+# 5. Hak akses
 langkah "Mengatur ulang hak akses folder"
 chown -R root:www-data "$DIR"
 find "$DIR" -path "$DIR/.git" -prune -o -type d -exec chmod 750 {} +
@@ -83,7 +98,7 @@ chown -R www-data:www-data "$DIR/storage"
 find "$DIR/storage" -type d -exec chmod 770 {} +
 chmod 640 "$DIR/.env"
 
-# 5. Layanan
+# 6. Layanan
 langkah "Reload PHP-FPM dan web server"
 layanan_reload php8.3-fpm
 # Hanya web server yang melayani folder ini (dipasang oleh install.sh).

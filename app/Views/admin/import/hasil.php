@@ -34,7 +34,7 @@ use App\Services\CsvImportService;
 
 <div class="mt-3 d-flex flex-wrap gap-2">
     <a href="<?= e(url('/admin/import', ['jenis' => $log['jenis']])) ?>" class="btn btn-primary">Import Lagi</a>
-    <?php $daftar = ['guru' => '/admin/guru', 'siswa' => '/admin/siswa', 'mapel' => '/admin/mapel'][$log['jenis']] ?? null; ?>
+    <?php $daftar = ['guru' => '/admin/guru', 'siswa' => '/admin/siswa', 'mapel' => '/admin/mapel', 'kelas' => '/admin/kelas'][$log['jenis']] ?? null; ?>
     <?php if ($daftar !== null): ?>
         <a href="<?= e(url($daftar)) ?>" class="btn btn-outline-secondary">Lihat Data <?= e(CsvImportService::LABEL[$log['jenis']]) ?></a>
     <?php endif; ?>
