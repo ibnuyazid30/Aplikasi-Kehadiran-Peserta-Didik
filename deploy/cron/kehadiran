@@ -1,0 +1,16 @@
+# =====================================================================
+# Sistem Kehadiran Siswa - pembersihan berkala (setiap hari pukul 02.15-02.25)
+# Salin ke: /etc/cron.d/kehadiran   (pemilik root, mode 644)
+# Sesuaikan /var/www/kehadiran bila aplikasi berada di folder lain.
+# =====================================================================
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Log aplikasi (storage/logs/*.log) yang lebih tua dari 90 hari.
+15 2 * * * www-data find /var/www/kehadiran/storage/logs -type f -name '*.log' -mtime +90 -delete
+
+# Sisa file CSV import (biasanya sudah terhapus setelah diproses) > 1 hari.
+20 2 * * * www-data find /var/www/kehadiran/storage/imports -type f ! -name '.gitkeep' -mmin +1440 -delete
+
+# File penguncian login dan gambar grafik sementara PDF > 1 hari (cache font PDF tidak dihapus).
+25 2 * * * www-data find /var/www/kehadiran/storage/cache/login -type f -mmin +1440 -delete; find /var/www/kehadiran/storage/cache/pdf -type f \( -name 'grafik_*' -o -name '*.tmp' \) -mmin +1440 -delete
