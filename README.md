@@ -444,7 +444,8 @@ Urutan yang disarankan di server baru (login sebagai Admin):
 4. **Semester & Kenaikan → + Buka Semester Baru**: isi tahun ajaran, semester, tanggal mulai
    dan selesai. Ikuti wizard: tambah kelas (nama, tingkat, wali kelas; satu per satu atau
    sekaligus lewat **Import CSV → Kelas**), atur **Jam Pelajaran**
-   dan **Jadwal Pelajaran**, import/tambah siswa ke kelasnya, lalu **Aktifkan Semester**.
+   dan **Jadwal Pelajaran** (boleh juga diisi para guru, lihat di bawah), import/tambah siswa ke
+   kelasnya, lalu **Aktifkan Semester**.
 5. **Hari Libur**: masukkan tanggal libur nasional/sekolah (input kehadiran diblokir dan
    tanggal itu tidak dihitung sebagai sesi yang seharusnya diisi).
 6. Wali Kelas login, buka **Sekretaris Kelas**, pilih 1–2 siswa lalu **Generate Akun**.
@@ -466,6 +467,15 @@ kop dari pengaturan yang sudah disimpan, untuk dicek sebelum mencetak laporan.
 menyalin jumlah jam serta jam mulai/selesai ke hari tertentu atau **Semua hari lain**, ubah
 seperlunya (mis. Jumat lebih pendek), kemudian klik **Simpan Jam Pelajaran**. Penyalinan belum
 tersimpan sebelum tombol Simpan ditekan.
+
+**Jadwal Pelajaran oleh guru.** Semua akun guru aktif punya menu **Jadwal → Jadwal Pelajaran**
+(semester Aktif dan Draft; Arsip hanya baca). **Wali Kelas** bisa mengisi dan mengubah semua slot
+kelasnya di semester yang dipilih, dengan mapel dan guru siapa pun. **Guru Mapel** bisa mengisi slot
+kosong di kelas mana pun dengan dirinya sendiri (mapel yang ia ampu) serta mengubah/menghapus slot
+miliknya; slot guru lain tampil hanya baca. Validasinya sama dengan Admin (mapel diampu, bentrok
+jam, jumlah jam, slot yang sudah ada kehadirannya terkunci). Bila slot diubah orang lain sejak
+halaman dibuka, penyimpanan slot itu ditolak dengan permintaan muat ulang. Jam Pelajaran tetap
+diatur Admin. Setiap penyimpanan tercatat di audit log.
 
 **Salin kehadiran ke jam berikutnya (Guru Mapel).** Di Jadwal Mengajar, bila seorang guru mengajar
 dua jam berurutan di kelas yang sama (mis. Biologi XI-2 jam ke-3 dan ke-4) dan jam sebelumnya sudah

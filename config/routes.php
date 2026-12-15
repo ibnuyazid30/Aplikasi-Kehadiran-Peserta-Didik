@@ -26,6 +26,7 @@ use App\Controllers\Admin\StatistikController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\GuruMapelController;
+use App\Controllers\JadwalGuruController;
 use App\Controllers\KehadiranKelasController;
 use App\Controllers\PasswordController;
 use App\Controllers\RekapController;
@@ -179,6 +180,14 @@ $router->group(['prefix' => '/kelas/{kelas:\d+}', 'middleware' => ['auth', 'role
     $r->post('/sekretaris', [WaliKelasController::class, 'angkat'], ['bukan_arsip']);
     $r->post('/sekretaris/{siswa:\d+}/lepas', [WaliKelasController::class, 'lepas'], ['bukan_arsip']);
     $r->post('/sekretaris/{siswa:\d+}/reset', [WaliKelasController::class, 'resetPassword'], ['bukan_arsip']);
+});
+
+// ---------------------------------------------------------------------
+// Jadwal Pelajaran oleh guru (Wali Kelas: kelasnya; Guru Mapel: slot kosong / miliknya)
+// ---------------------------------------------------------------------
+$router->group(['prefix' => '/jadwal-pelajaran', 'middleware' => ['auth']], function ($r) {
+    $r->get('', [JadwalGuruController::class, 'index']);
+    $r->post('/{kelas:\d+}', [JadwalGuruController::class, 'update'], ['bukan_arsip']);
 });
 
 // ---------------------------------------------------------------------

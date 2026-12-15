@@ -83,10 +83,13 @@ final class Jadwal
     /**
      * Menyimpan grid jadwal satu kelas.
      *
-     * @param array<string, string> $sel  "hari-jam_ke" => "mapel_id:guru_id" atau "" (kosong)
+     * @param array<string, string> $sel   "hari-jam_ke" => "mapel_id:guru_id" atau "" (kosong)
+     * @param array<string, string> $asal  nilai tiap sel saat halaman dibuka (untuk mendeteksi perubahan orang lain)
+     * @param ?int $hanyaGuruId            null = boleh mengubah semua slot (Admin / Wali Kelas);
+     *                                     selain itu hanya slot kosong atau milik guru ini, diisi dengan guru ini
      * @return array<string, string> error per sel (kosong = tersimpan)
      */
-    public static function simpanGrid(int $semesterId, int $kelasId, array $sel): array
+    public static function simpanGrid(int $semesterId, int $kelasId, array $sel, array $asal = [], ?int $hanyaGuruId = null): array
     {
         $lama = self::gridKelas($semesterId, $kelasId);
         $jamValid = [];
@@ -111,12 +114,28 @@ final class Jadwal
             $ada = $lama[$key] ?? null;
             $nilaiLama = $ada !== null ? $ada['mapel_id'] . ':' . $ada['guru_id'] : '';
 
-            if ($nilai === $nilaiLama) {
+            $nilaiAsal = array_key_exists($key, $asal) ? trim((string) $asal[$key]) : null;
+            if ($nilai === $nilaiLama || $nilai === $nilaiAsal) {
+                continue; // tidak diubah oleh pengguna ini
+            }
+            if ($nilaiAsal !== null && $nilaiAsal !== $nilaiLama) {
+                $errors[$key] = $label . ': slot sudah diubah oleh orang lain sejak halaman dibuka (sekarang: '
+                    . ($ada !== null ? $ada['mapel'] . ' — ' . $ada['guru'] : 'kosong') . '); muat ulang halaman.';
                 continue;
             }
             if ($ada !== null && (int) $ada['terkunci'] === 1) {
                 $errors[$key] = $label . ': slot ini sudah memiliki data kehadiran sehingga tidak bisa diubah atau dihapus.';
                 continue;
+            }
+            if ($hanyaGuruId !== null) {
+                if ($ada !== null && (int) $ada['guru_id'] !== $hanyaGuruId) {
+                    $errors[$key] = $label . ': slot milik ' . $ada['guru'] . '; hanya Wali Kelas atau Admin yang bisa mengubahnya.';
+                    continue;
+                }
+                if ($nilai !== '' && (int) (explode(':', $nilai)[1] ?? 0) !== $hanyaGuruId) {
+                    $errors[$key] = $label . ': Anda hanya bisa mengisi slot dengan diri sendiri.';
+                    continue;
+                }
             }
             if ($nilai === '') {
                 $aksi[] = ['hapus', $ada];

@@ -53,7 +53,7 @@ final class JadwalController extends AdminController
         $k = Kelas::find((int) $kelas) ?? throw new HttpException(404, 'Kelas tidak ditemukan.');
         $semesterId = (int) $k['semester_id'];
         $sel = $request->array('slot');
-        $errors = Jadwal::simpanGrid($semesterId, (int) $k['id'], $sel);
+        $errors = Jadwal::simpanGrid($semesterId, (int) $k['id'], $sel, $request->array('asal'));
         $kembali = url('/admin/jadwal', ['semester' => $semesterId, 'kelas' => $k['id']]);
         if ($errors !== []) {
             Session::flash('_errors', $errors);

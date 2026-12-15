@@ -87,6 +87,16 @@ final class Menu
             ];
         }
 
+        // Jadwal Pelajaran: semua akun guru (Wali Kelas mengisi kelasnya, Guru Mapel slot kosong / miliknya).
+        if (!Auth::isAdmin() && Auth::guruId() !== null) {
+            $bagian[] = [
+                'judul' => 'Jadwal',
+                'items' => [
+                    ['label' => 'Jadwal Pelajaran', 'url' => '/jadwal-pelajaran', 'aktif' => '/jadwal-pelajaran'],
+                ],
+            ];
+        }
+
         // Rekap juga untuk guru yang pernah menjadi wali / mengajar di semester arsip.
         if (!Auth::isAdmin() && Auth::guruId() !== null) {
             $rekap = [];
