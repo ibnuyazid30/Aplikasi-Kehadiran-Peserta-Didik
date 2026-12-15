@@ -25,6 +25,34 @@ final class Menu
             ],
         ];
 
+        if (Auth::isAdmin()) {
+            $bagian[] = [
+                'judul' => 'Data Induk',
+                'items' => [
+                    ['label' => 'Guru', 'url' => '/admin/guru', 'aktif' => '/admin/guru'],
+                    ['label' => 'Mata Pelajaran', 'url' => '/admin/mapel', 'aktif' => '/admin/mapel'],
+                    ['label' => 'Siswa', 'url' => '/admin/siswa', 'aktif' => '/admin/siswa'],
+                ],
+            ];
+            $bagian[] = [
+                'judul' => 'Semester',
+                'items' => [
+                    ['label' => 'Semester & Kenaikan', 'url' => '/admin/semester', 'aktif' => '/admin/semester'],
+                    ['label' => 'Kelas', 'url' => '/admin/kelas', 'aktif' => '/admin/kelas'],
+                    ['label' => 'Jam Pelajaran', 'url' => '/admin/jam', 'aktif' => '/admin/jam'],
+                    ['label' => 'Jadwal Pelajaran', 'url' => '/admin/jadwal', 'aktif' => '/admin/jadwal'],
+                    ['label' => 'Hari Libur', 'url' => '/admin/hari-libur', 'aktif' => '/admin/hari-libur'],
+                ],
+            ];
+            $bagian[] = [
+                'judul' => 'Sistem',
+                'items' => [
+                    ['label' => 'Pengaturan Sekolah', 'url' => '/admin/pengaturan', 'aktif' => '/admin/pengaturan'],
+                    ['label' => 'Manajemen Akun', 'url' => '/admin/akun', 'aktif' => '/admin/akun'],
+                ],
+            ];
+        }
+
         $bagian[] = [
             'judul' => 'Akun',
             'items' => [

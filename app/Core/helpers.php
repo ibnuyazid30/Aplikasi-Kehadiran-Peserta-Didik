@@ -271,3 +271,77 @@ if (!function_exists('label_peran')) {
         ][$peran] ?? $peran;
     }
 }
+
+if (!function_exists('form_errors')) {
+    /**
+     * Pesan error validasi dari request sebelumnya (key = nama field).
+     */
+    function form_errors(): array
+    {
+        $errors = Session::getFlash('_errors', []);
+        return is_array($errors) ? $errors : [];
+    }
+}
+
+if (!function_exists('invalid')) {
+    /**
+     * Kelas CSS " is-invalid" bila field memiliki error.
+     */
+    function invalid(array $errors, string $key): string
+    {
+        return isset($errors[$key]) ? ' is-invalid' : '';
+    }
+}
+
+if (!function_exists('feedback')) {
+    /**
+     * Elemen pesan error Bootstrap untuk field.
+     */
+    function feedback(array $errors, string $key): string
+    {
+        return isset($errors[$key])
+            ? '<div class="invalid-feedback d-block">' . e($errors[$key]) . '</div>'
+            : '';
+    }
+}
+
+if (!function_exists('selected')) {
+    function selected(mixed $a, mixed $b): string
+    {
+        return (string) $a === (string) $b ? ' selected' : '';
+    }
+}
+
+if (!function_exists('checked')) {
+    function checked(bool $kondisi): string
+    {
+        return $kondisi ? ' checked' : '';
+    }
+}
+
+if (!function_exists('angka')) {
+    /**
+     * Format angka Indonesia (1.234,5).
+     */
+    function angka(float|int|null $nilai, int $desimal = 0): string
+    {
+        return number_format((float) $nilai, $desimal, ',', '.');
+    }
+}
+
+if (!function_exists('persen')) {
+    /**
+     * Format persentase, "-" bila tidak ada data.
+     */
+    function persen(?float $nilai, int $desimal = 1): string
+    {
+        return $nilai === null ? '-' : number_format($nilai, $desimal, ',', '.') . '%';
+    }
+}
+
+if (!function_exists('label_status_siswa')) {
+    function label_status_siswa(string $status): string
+    {
+        return ['aktif' => 'Aktif', 'pindah' => 'Pindah', 'lulus' => 'Lulus', 'keluar' => 'Keluar'][$status] ?? $status;
+    }
+}
