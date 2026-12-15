@@ -103,9 +103,14 @@ LANGKAH="persiapan"
 info()  { echo "${HIJAU}==>${BIASA} ${TEBAL}$*${BIASA}"; echo "==> $*" >>"$LOG"; }
 catat() { echo "    $*"; echo "    $*" >>"$LOG"; }
 awas()  { echo "${KUNING}PERINGATAN:${BIASA} $*"; echo "PERINGATAN: $*" >>"$LOG"; }
-mati()  { echo "${MERAH}GAGAL:${BIASA} $*" >&2; echo "GAGAL: $*" >>"$LOG"; exit 1; }
+tampil_log() { # 15 baris terakhir log, supaya penyebab langsung terlihat
+    echo "---- 15 baris terakhir $LOG ----" >&2
+    tail -n 15 "$LOG" >&2
+    echo "----" >&2
+}
+mati()  { echo "GAGAL: $*" >>"$LOG"; trap - ERR; tampil_log; echo "${MERAH}GAGAL:${BIASA} $*" >&2; exit 1; }
 
-trap 'echo "${MERAH}GAGAL${BIASA} pada langkah: ${LANGKAH}. Lihat ${LOG}" >&2; echo "GAGAL pada langkah: ${LANGKAH}" >>"$LOG"' ERR
+trap 'echo "GAGAL pada langkah: ${LANGKAH}" >>"$LOG"; tampil_log; echo "${MERAH}GAGAL${BIASA} pada langkah: ${LANGKAH}. Lihat ${LOG}" >&2' ERR
 
 langkah() { LANGKAH="$1"; info "$1"; }
 
@@ -137,18 +142,47 @@ tanya_yt() { # tanya_yt VAR "Label" kunci ; nilai "ya"/"tidak"
 
 ada_systemd() { [[ -d /run/systemd/system ]]; }
 
-layanan() { # layanan start|restart|reload|enable NAMA
+layanan() { # layanan start|restart|reload|enable NAMA ; reload = start bila belum berjalan
     local aksi="$1" nama="$2"
     if ada_systemd; then
-        if [[ "$aksi" == "enable" ]]; then jalan systemctl enable --now "$nama"; else jalan systemctl "$aksi" "$nama"; fi
+        case "$aksi" in
+            enable) jalan systemctl enable "$nama" && jalan systemctl start "$nama" ;;
+            reload) jalan systemctl reload-or-restart "$nama" ;;
+            *)      jalan systemctl "$aksi" "$nama" ;;
+        esac
     else
-        [[ "$aksi" == "enable" ]] && aksi="start"
-        if [[ "$aksi" == "start" ]]; then
-            jalan service "$nama" status || jalan service "$nama" start
-        else
-            jalan service "$nama" "$aksi"
-        fi
+        case "$aksi" in
+            enable|start) jalan service "$nama" status || jalan service "$nama" start ;;
+            reload)       if jalan service "$nama" status; then jalan service "$nama" reload; else jalan service "$nama" start; fi ;;
+            *)            jalan service "$nama" "$aksi" ;;
+        esac
     fi
+}
+
+layanan_aktif() {
+    if ada_systemd; then systemctl is-active --quiet "$1"; else service "$1" status >/dev/null 2>&1; fi
+}
+
+# Nginx dan Apache tidak bisa sama-sama memakai port 80/443. Bila web server yang
+# TIDAK dipilih masih berjalan dan hanya melayani aplikasi ini (atau situs bawaannya),
+# web server itu dihentikan dan dinonaktifkan. Bila ia melayani situs lain, berhenti.
+bebaskan_port_web() {
+    local lain lain_nama situs_dir lain_situs
+    if [[ "$WEB" == "nginx" ]]; then
+        lain="apache2"; lain_nama="Apache"; situs_dir=/etc/apache2/sites-enabled
+    else
+        lain="nginx"; lain_nama="Nginx"; situs_dir=/etc/nginx/sites-enabled
+    fi
+    command -v "$lain" >/dev/null 2>&1 || [[ -x "/usr/sbin/$lain" ]] || return 0
+    layanan_aktif "$lain" || { rm -f "$situs_dir/kehadiran.conf"; return 0; }
+    lain_situs="$(find "$situs_dir" -mindepth 1 -maxdepth 1 ! -name kehadiran.conf ! -name default ! -name 000-default.conf -printf '%f ' 2>/dev/null || true)"
+    if [[ -n "$lain_situs" ]]; then
+        mati "$lain_nama sedang berjalan dan melayani situs lain ($lain_situs) di port 80/443, sehingga $WEB tidak bisa dipakai. Pakai --web=${lain/apache2/apache} atau pindahkan situs tersebut lebih dulu."
+    fi
+    awas "$lain_nama sedang berjalan di port 80/443; dihentikan dan dinonaktifkan karena web server yang dipilih adalah $WEB."
+    rm -f "$situs_dir/kehadiran.conf"
+    layanan stop "$lain" || mati "$lain_nama tidak bisa dihentikan (lihat $LOG)."
+    if ada_systemd; then jalan systemctl disable "$lain" || true; fi
 }
 
 ganti_env() { # ganti_env KUNCI NILAI  (nilai tanpa karakter khusus sed)
@@ -204,13 +238,13 @@ pasang_web_https() {
             "$DIR/deploy/nginx/kehadiran.conf" >/etc/nginx/sites-available/kehadiran.conf
         [[ -e /proc/net/if_inet6 ]] || sed -i '/listen \[::\]/d' /etc/nginx/sites-available/kehadiran.conf
         jalan nginx -t || mati "Konfigurasi Nginx HTTPS tidak valid (lihat $LOG)."
-        layanan reload nginx
+        layanan reload nginx || mati "Nginx tidak bisa dijalankan (lihat $LOG)."
     else
         jalan a2enmod ssl
         sed -e "s|/var/www/kehadiran|$DIR|g" -e "s|absensi\.sekolah\.sch\.id|$DOMAIN|g" \
             "$DIR/deploy/apache/kehadiran.conf" >/etc/apache2/sites-available/kehadiran.conf
         jalan apache2ctl configtest || mati "Konfigurasi Apache HTTPS tidak valid (lihat $LOG)."
-        layanan reload apache2
+        layanan reload apache2 || mati "Apache tidak bisa dijalankan (lihat $LOG)."
     fi
 }
 
@@ -329,9 +363,14 @@ jalan apt-get update
 jalan apt-get install -y "${PAKET[@]}"
 
 langkah "Menyalakan layanan"
+bebaskan_port_web
 if [[ -e /lib/systemd/system/mariadb.service || -e /etc/init.d/mariadb ]]; then layanan enable mariadb; else layanan enable mysql; fi
 layanan enable php8.3-fpm
-if [[ "$WEB" == "nginx" ]]; then layanan enable nginx; else layanan enable apache2; fi
+if [[ "$WEB" == "nginx" ]]; then
+    layanan enable nginx || mati "Nginx tidak bisa dijalankan; periksa apakah port 80/443 dipakai program lain (lihat $LOG)."
+else
+    layanan enable apache2 || mati "Apache tidak bisa dijalankan; periksa apakah port 80/443 dipakai program lain (lihat $LOG)."
+fi
 layanan enable cron || awas "Layanan cron tidak bisa dinyalakan; pembersihan berkala tidak berjalan."
 for _ in $(seq 1 20); do mysqladmin --protocol=socket -uroot ping >/dev/null 2>&1 && break; sleep 1; done
 mysqladmin --protocol=socket -uroot ping >/dev/null 2>&1 || mati "Server database tidak merespons."
@@ -451,23 +490,23 @@ if [[ "$WEB" == "nginx" ]]; then
     ln -sf /etc/nginx/sites-available/kehadiran.conf /etc/nginx/sites-enabled/kehadiran.conf
     if [[ -L /etc/nginx/sites-enabled/default ]]; then rm -f /etc/nginx/sites-enabled/default; catat "Situs bawaan Nginx dinonaktifkan."; fi
     jalan nginx -t || mati "Konfigurasi Nginx tidak valid (lihat $LOG)."
-    layanan reload nginx
+    layanan reload nginx || mati "Nginx tidak bisa dijalankan; periksa apakah port 80/443 dipakai program lain (lihat $LOG)."
 else
     langkah "Mengatur Apache"
-    jalan a2enmod rewrite headers deflate expires proxy_fcgi setenvif
+    jalan a2enmod rewrite headers deflate expires proxy_fcgi setenvif || mati "a2enmod gagal (lihat $LOG)."
     if [[ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]]; then
-        jalan a2enmod ssl
+        jalan a2enmod ssl || mati "a2enmod ssl gagal (lihat $LOG)."
         SUMBER_WEB="$DIR/deploy/apache/kehadiran.conf"
     else
         SUMBER_WEB="$DIR/deploy/apache/kehadiran-http.conf"
     fi
     sed -e "s|/var/www/kehadiran|$DIR|g" -e "s|absensi\.sekolah\.sch\.id|$DOMAIN|g" \
         "$SUMBER_WEB" >/etc/apache2/sites-available/kehadiran.conf
-    jalan a2ensite kehadiran
+    jalan a2ensite kehadiran || mati "a2ensite kehadiran gagal (lihat $LOG)."
     if [[ -L /etc/apache2/sites-enabled/000-default.conf ]]; then jalan a2dissite 000-default; catat "Situs bawaan Apache dinonaktifkan."; fi
     sed -i -e 's/^ServerTokens .*/ServerTokens Prod/' -e 's/^ServerSignature .*/ServerSignature Off/' /etc/apache2/conf-available/security.conf
     jalan apache2ctl configtest || mati "Konfigurasi Apache tidak valid (lihat $LOG)."
-    layanan reload apache2
+    layanan reload apache2 || mati "Apache tidak bisa dijalankan; periksa apakah port 80/443 dipakai program lain (lihat $LOG)."
 fi
 
 langkah "Memasang jadwal pembersihan berkala (cron)"

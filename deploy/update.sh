@@ -36,7 +36,7 @@ jalan() { echo "+ $*" >>"$LOG"; "$@" >>"$LOG" 2>&1; }
 trap 'echo "${MERAH}GAGAL${BIASA} pada langkah: ${LANGKAH}. Lihat ${LOG}" >&2; echo "GAGAL pada langkah: ${LANGKAH}" >>"$LOG"' ERR
 
 layanan_reload() {
-    if [[ -d /run/systemd/system ]]; then jalan systemctl reload "$1"; else jalan service "$1" reload; fi
+    if [[ -d /run/systemd/system ]]; then jalan systemctl reload-or-restart "$1"; else jalan service "$1" reload || jalan service "$1" start; fi
 }
 
 (( EUID == 0 )) || { echo "Jalankan sebagai root: sudo bash deploy/update.sh" >&2; exit 1; }
