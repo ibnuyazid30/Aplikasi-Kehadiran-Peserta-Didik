@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 use App\Controllers\Admin\AkunController;
+use App\Controllers\Admin\CetakController;
 use App\Controllers\Admin\GuruController;
 use App\Controllers\Admin\HariLiburController;
 use App\Controllers\Admin\ImportController;
@@ -26,6 +27,7 @@ use App\Controllers\DashboardController;
 use App\Controllers\GuruMapelController;
 use App\Controllers\KehadiranKelasController;
 use App\Controllers\PasswordController;
+use App\Controllers\RekapController;
 use App\Controllers\SekretarisController;
 use App\Controllers\WaliKelasController;
 
@@ -140,6 +142,12 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], f
 
     // Koreksi kehadiran: pilih kelas -> halaman Data Kehadiran kelas (di bawah)
     $r->get('/koreksi', [KoreksiController::class, 'index']);
+
+    // Cetak PDF: daftar guru, siswa per kelas, akun
+    $r->get('/cetak', [CetakController::class, 'index']);
+    $r->get('/cetak/guru', [CetakController::class, 'guru']);
+    $r->get('/cetak/siswa', [CetakController::class, 'siswa']);
+    $r->get('/cetak/akun', [CetakController::class, 'akun']);
 });
 
 // ---------------------------------------------------------------------
@@ -182,4 +190,15 @@ $router->group(['prefix' => '/sekretaris', 'middleware' => ['auth', 'role:sekret
     $r->post('/harian', [SekretarisController::class, 'simpanHarian']);
     $r->get('/jam/{jam:\d+}', [SekretarisController::class, 'perJam']);
     $r->post('/jam/{jam:\d+}', [SekretarisController::class, 'simpanPerJam']);
+});
+
+// ---------------------------------------------------------------------
+// Rekap & cetak PDF (Admin, Wali Kelas, Guru Mapel; kepemilikan dicek di controller
+// berdasarkan semester yang dipilih, termasuk semester arsip)
+// ---------------------------------------------------------------------
+$router->group(['prefix' => '/rekap', 'middleware' => ['auth']], function ($r) {
+    $r->get('', [RekapController::class, 'index']);
+    $r->get('/pdf', [RekapController::class, 'pdf']);
+    $r->get('/mapel', [RekapController::class, 'mapel']);
+    $r->get('/mapel/pdf', [RekapController::class, 'mapelPdf']);
 });
