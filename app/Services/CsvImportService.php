@@ -311,10 +311,11 @@ final class CsvImportService
             if ($target !== null) {
                 $r['status'] = 'update';
                 $r['target'] = $target;
-                $dilepas = array_diff(Guru::mapelTerjadwal($guruId), $nilai['mapel_ids']);
-                if ($dilepas !== [] && $tidakAda === []) {
-                    $nama = array_map(static fn ($m) => Mapel::find($m)['kode'] ?? '', $dilepas);
-                    $r['pesan'][] = 'Mapel ' . implode(', ', $nama) . ' masih dipakai di jadwal guru ini dan tidak bisa dilepas.';
+                if ($tidakAda === []) {
+                    $dilepas = array_values(array_diff($target['mapel_ids'], $nilai['mapel_ids']));
+                    foreach (Guru::peringatanMapelDilepas($guruId, $target['nama'], $dilepas) as $p) {
+                        $r['peringatan'][] = $p;
+                    }
                 }
                 if ($target['nip'] !== null && $nilai['nip'] === null) {
                     $r['peringatan'][] = 'NIP lama ' . $target['nip'] . ' akan dikosongkan.';

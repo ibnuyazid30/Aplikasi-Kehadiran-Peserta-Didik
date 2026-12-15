@@ -503,6 +503,12 @@ semester.
    Kelas dicocokkan dengan nama di semester tujuan: yang sudah ada diperbarui tingkat dan walinya.
    Sistem tidak mengisi nama atau tingkat kelas secara otomatis. Atur juga **Jam Pelajaran** dan **Jadwal**.
 4. **Kenaikan Kelas** (hanya saat ganti tahun ajaran): lihat [bagian 7](#7-cara-melakukan-kenaikan-kelas).
+   **Guru ganti mapel di semester baru**: ubah **Mapel Diampu** di Data Guru → Ubah (maks. 2). Jadwal
+   semester lama tidak diubah, jadi rekap dan riwayat semester itu tetap memakai mapel lama; aplikasi
+   menampilkan peringatan berisi semester yang masih memakai mapel lama. Saat menyalin jadwal ke
+   semester baru, slot mapel lama tidak ikut disalin; slot yang terlanjur ada di semester baru tampil
+   "(guru tidak lagi mengampu mapel ini)" di Jadwal Pelajaran dan cukup diganti. Guru yang sudah
+   punya jadwal tetap tidak bisa dihapus (nonaktifkan bila keluar).
 5. **Guru & Siswa Baru**: tambah guru/siswa baru secara manual atau import CSV, dan tempatkan
    siswa baru di kelasnya (tombol **Siswa Tanpa Kelas** membantu menemukan yang belum punya kelas).
 6. **Aktifkan Semester**. Tombol hanya bisa ditekan bila syarat terpenuhi (ada kelas, dan saat

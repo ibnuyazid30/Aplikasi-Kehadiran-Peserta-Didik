@@ -132,20 +132,45 @@ final class Guru
     }
 
     /**
-     * Mapel yang masih dipakai di jadwal (tidak boleh dilepas dari guru).
+     * Peringatan untuk mapel yang dilepas dari guru tetapi masih tercatat di jadwalnya.
+     * Jadwal tidak diubah: semester lama tetap menyimpan mapel lama.
+     *
+     * @param list<int> $mapelIds mapel yang dilepas
+     * @return list<string>
      */
-    public static function mapelTerjadwal(int $guruId): array
+    public static function peringatanMapelDilepas(int $guruId, string $namaGuru, array $mapelIds): array
     {
-        return array_map('intval', array_column(Database::fetchAll(
-            'SELECT DISTINCT mapel_id FROM jadwal WHERE guru_id = :g',
-            ['g' => $guruId]
-        ), 'mapel_id'));
+        $hasil = [];
+        foreach (array_unique($mapelIds) as $mapelId) {
+            $baris = Database::fetchAll(
+                'SELECT s.tahun_ajaran, s.semester, s.status, COUNT(*) AS jumlah
+                   FROM jadwal j JOIN semester s ON s.id = j.semester_id
+                  WHERE j.guru_id = :g AND j.mapel_id = :m
+                  GROUP BY s.id, s.tahun_ajaran, s.semester, s.status
+                  ORDER BY s.tgl_mulai',
+                ['g' => $guruId, 'm' => (int) $mapelId]
+            );
+            if ($baris === []) {
+                continue;
+            }
+            $daftar = array_map(
+                static fn ($b) => Semester::label($b) . ' (' . ucfirst($b['status']) . ', ' . (int) $b['jumlah'] . ' slot)',
+                $baris
+            );
+            $hasil[] = sprintf(
+                '%s masih dipakai di jadwal %s: %s. Slot tersebut tetap tersimpan; ganti di Jadwal Pelajaran semester baru bila perlu.',
+                Mapel::find((int) $mapelId)['nama'] ?? 'Mapel',
+                $namaGuru,
+                implode(', ', $daftar)
+            );
+        }
+        return $hasil;
     }
 
     public static function alasanTidakBisaDihapus(int $id): ?string
     {
         if (Database::value('SELECT 1 FROM jadwal WHERE guru_id = :g LIMIT 1', ['g' => $id]) !== null) {
-            return 'Guru sudah memiliki jadwal mengajar. Nonaktifkan saja agar riwayat tetap utuh.';
+            return 'Guru sudah memiliki jadwal mengajar. Nonaktifkan saja agar riwayat tetap utuh, atau ganti mapel diampu untuk semester baru di menu Ubah.';
         }
         if (Database::value('SELECT 1 FROM kelas WHERE wali_kelas_id = :g LIMIT 1', ['g' => $id]) !== null) {
             return 'Guru pernah/sedang menjadi wali kelas. Nonaktifkan saja agar riwayat tetap utuh.';

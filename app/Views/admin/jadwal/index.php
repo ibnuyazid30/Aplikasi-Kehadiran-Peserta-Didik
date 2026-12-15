@@ -104,7 +104,8 @@ $maksJam = $perHari === [] ? 0 : max(array_map('count', $perHari));
                                             </option>
                                         <?php endforeach; ?>
                                         <?php if ($nilai !== '' && !$adaDiPasangan && $ada !== null && $nilai === $nilaiLama): ?>
-                                            <option value="<?= e($nilai) ?>" selected><?= e($ada['mapel'] . ' — ' . $ada['guru']) ?> (tidak valid lagi)</option>
+                                            <?php $guruMasihAktif = in_array((int) $ada['guru_id'], array_map('intval', array_column($pasangan, 'guru_id')), true); ?>
+                                            <option value="<?= e($nilai) ?>" selected><?= e($ada['mapel'] . ' — ' . $ada['guru']) ?> (<?= $guruMasihAktif ? 'guru tidak lagi mengampu mapel ini' : 'guru nonaktif' ?>)</option>
                                         <?php endif; ?>
                                     </select>
                                 <?php endif; ?>

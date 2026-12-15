@@ -79,11 +79,6 @@ final class GuruController extends AdminController
         $data = $this->input($request);
         $errors = self::validasi($data, (int) $id, $guru['user_id'] !== null ? (int) $guru['user_id'] : null);
 
-        $terjadwal = array_diff(Guru::mapelTerjadwal((int) $id), $data['mapel_ids']);
-        if ($terjadwal !== [] && !isset($errors['mapel_ids'])) {
-            $nama = array_map(static fn ($m) => Mapel::find($m)['nama'] ?? '', $terjadwal);
-            $errors['mapel_ids'] = 'Mapel ' . implode(', ', $nama) . ' masih dipakai di jadwal guru ini dan tidak bisa dilepas.';
-        }
         if ($errors !== []) {
             return $this->backWithErrors('/admin/guru/' . (int) $id . '/ubah', $errors, $this->flashable($data));
         }
@@ -105,6 +100,11 @@ final class GuruController extends AdminController
             }
             AuditLog::catat('ubah', 'guru', (int) $id, $guru, $data);
         });
+        // Mapel lama boleh dilepas: jadwal semester lama tetap menyimpan mapel lama.
+        $dilepas = array_values(array_diff($guru['mapel_ids'], $data['mapel_ids']));
+        foreach (Guru::peringatanMapelDilepas((int) $id, $data['nama'], $dilepas) as $p) {
+            Session::alert('warning', $p);
+        }
         return $this->success('/admin/guru', 'Data guru ' . $data['nama'] . ' diperbarui.');
     }
 
