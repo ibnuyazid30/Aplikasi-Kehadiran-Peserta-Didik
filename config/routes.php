@@ -16,13 +16,18 @@ use App\Controllers\Admin\JadwalController;
 use App\Controllers\Admin\JamPelajaranController;
 use App\Controllers\Admin\KelasController;
 use App\Controllers\Admin\KenaikanController;
+use App\Controllers\Admin\KoreksiController;
 use App\Controllers\Admin\MapelController;
 use App\Controllers\Admin\PengaturanController;
 use App\Controllers\Admin\SemesterController;
 use App\Controllers\Admin\SiswaController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
+use App\Controllers\GuruMapelController;
+use App\Controllers\KehadiranKelasController;
 use App\Controllers\PasswordController;
+use App\Controllers\SekretarisController;
+use App\Controllers\WaliKelasController;
 
 // ---------------------------------------------------------------------
 // Tamu
@@ -132,4 +137,49 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], f
     $r->get('/akun', [AkunController::class, 'index']);
     $r->post('/akun/{id:\d+}/reset', [AkunController::class, 'reset']);
     $r->post('/akun/{id:\d+}/status', [AkunController::class, 'status']);
+
+    // Koreksi kehadiran: pilih kelas -> halaman Data Kehadiran kelas (di bawah)
+    $r->get('/koreksi', [KoreksiController::class, 'index']);
+});
+
+// ---------------------------------------------------------------------
+// Wali Kelas (kelas yang diampu) & Admin (Koreksi Kehadiran)
+// ---------------------------------------------------------------------
+$router->group(['prefix' => '/kelas/{kelas:\d+}', 'middleware' => ['auth', 'role:wali_kelas,admin', 'akses:wali_kelas']], function ($r) {
+    $r->get('/kehadiran', [KehadiranKelasController::class, 'index']);
+    $r->get('/kehadiran/harian', [KehadiranKelasController::class, 'harian']);
+    $r->post('/kehadiran/harian', [KehadiranKelasController::class, 'simpanHarian'], ['bukan_arsip']);
+    $r->get('/kehadiran/jam/{jam:\d+}', [KehadiranKelasController::class, 'perJam']);
+    $r->post('/kehadiran/jam/{jam:\d+}', [KehadiranKelasController::class, 'simpanPerJam'], ['bukan_arsip']);
+    $r->post('/kehadiran/sesi/{sesi:\d+}/verifikasi', [KehadiranKelasController::class, 'verifikasi'], ['bukan_arsip']);
+
+    $r->get('/siswa', [WaliKelasController::class, 'siswa']);
+    $r->get('/siswa/{id:\d+}/ubah', [WaliKelasController::class, 'editSiswa'], ['bukan_arsip']);
+    $r->post('/siswa/{id:\d+}', [WaliKelasController::class, 'updateSiswa'], ['bukan_arsip']);
+
+    $r->get('/sekretaris', [WaliKelasController::class, 'sekretaris']);
+    $r->post('/sekretaris', [WaliKelasController::class, 'angkat'], ['bukan_arsip']);
+    $r->post('/sekretaris/{siswa:\d+}/lepas', [WaliKelasController::class, 'lepas'], ['bukan_arsip']);
+    $r->post('/sekretaris/{siswa:\d+}/reset', [WaliKelasController::class, 'resetPassword'], ['bukan_arsip']);
+});
+
+// ---------------------------------------------------------------------
+// Guru Mapel ({jadwal} harus slot milik guru ini)
+// ---------------------------------------------------------------------
+$router->group(['prefix' => '/mengajar', 'middleware' => ['auth', 'role:guru_mapel']], function ($r) {
+    $r->get('', [GuruMapelController::class, 'index']);
+    $r->get('/riwayat', [GuruMapelController::class, 'riwayat']);
+    $r->get('/jadwal/{jadwal:\d+}', [GuruMapelController::class, 'isi'], ['akses:guru_mapel']);
+    $r->post('/jadwal/{jadwal:\d+}', [GuruMapelController::class, 'simpanIsi'], ['akses:guru_mapel', 'bukan_arsip']);
+});
+
+// ---------------------------------------------------------------------
+// Sekretaris Kelas (kelas sendiri, hari ini saja)
+// ---------------------------------------------------------------------
+$router->group(['prefix' => '/sekretaris', 'middleware' => ['auth', 'role:sekretaris']], function ($r) {
+    $r->get('', [SekretarisController::class, 'index']);
+    $r->get('/harian', [SekretarisController::class, 'harian']);
+    $r->post('/harian', [SekretarisController::class, 'simpanHarian']);
+    $r->get('/jam/{jam:\d+}', [SekretarisController::class, 'perJam']);
+    $r->post('/jam/{jam:\d+}', [SekretarisController::class, 'simpanPerJam']);
 });
