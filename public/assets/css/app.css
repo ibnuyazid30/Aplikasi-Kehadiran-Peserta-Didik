@@ -46,3 +46,18 @@
         min-height: 2.5rem;
     }
 }
+
+/* Rekap bulanan (matriks) */
+table.matriks th.tgl, table.matriks td.tgl { min-width: 1.9rem; padding-left: .15rem; padding-right: .15rem; text-align: center; }
+table.matriks th.hari { font-weight: normal; font-size: .7rem; }
+table.matriks td.nama { white-space: nowrap; }
+table.matriks .arsir { background-color: #dee2e6 !important; }
+table.matriks .kosong { color: #adb5bd; }
+table.matriks .st { font-weight: 600; }
+table.matriks .st-s { color: #087990; }
+table.matriks .st-i { color: #0a58ca; }
+table.matriks .st-a { color: #b02a37; }
+table.matriks .st-d { color: #495057; }
+table .c { text-align: center; }
+table .r { text-align: right; }
+table .b { font-weight: 600; }

@@ -49,6 +49,9 @@ final class Menu
                 'judul' => 'Kehadiran',
                 'items' => [
                     ['label' => 'Koreksi Kehadiran', 'url' => '/admin/koreksi', 'aktif' => '/admin/koreksi'],
+                    ['label' => 'Rekap Kehadiran', 'url' => '/rekap', 'aktif' => '/rekap'],
+                    ['label' => 'Rekap per Mapel', 'url' => '/rekap/mapel', 'aktif' => '/rekap/mapel'],
+                    ['label' => 'Cetak PDF', 'url' => '/admin/cetak', 'aktif' => '/admin/cetak'],
                 ],
             ];
             $bagian[] = [
@@ -81,6 +84,20 @@ final class Menu
                     ['label' => 'Riwayat Input', 'url' => '/mengajar/riwayat', 'aktif' => '/mengajar/riwayat'],
                 ],
             ];
+        }
+
+        // Rekap juga untuk guru yang pernah menjadi wali / mengajar di semester arsip.
+        if (!Auth::isAdmin() && Auth::guruId() !== null) {
+            $rekap = [];
+            if (Database::value('SELECT 1 FROM kelas WHERE wali_kelas_id = :g LIMIT 1', ['g' => Auth::guruId()]) !== null) {
+                $rekap[] = ['label' => 'Rekap Kehadiran Kelas', 'url' => '/rekap', 'aktif' => '/rekap'];
+            }
+            if (Database::value('SELECT 1 FROM jadwal WHERE guru_id = :g LIMIT 1', ['g' => Auth::guruId()]) !== null) {
+                $rekap[] = ['label' => 'Rekap per Mapel', 'url' => '/rekap/mapel', 'aktif' => '/rekap/mapel'];
+            }
+            if ($rekap !== []) {
+                $bagian[] = ['judul' => 'Rekap', 'items' => $rekap];
+            }
         }
 
         if (Auth::hasRole('sekretaris')) {

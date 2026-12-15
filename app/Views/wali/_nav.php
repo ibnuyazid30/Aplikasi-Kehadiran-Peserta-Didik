@@ -11,6 +11,7 @@ $tab = [
     'siswa'      => ['Siswa', '/kelas/' . $id . '/siswa'],
     'sekretaris' => ['Sekretaris', '/kelas/' . $id . '/sekretaris'],
 ];
+$rekapUrl = url('/rekap', ['semester' => (int) $kelas['semester_id'], 'kelas' => $id]);
 ?>
 <ul class="nav nav-tabs mb-3">
     <?php foreach ($tab as $k => [$label, $path]): ?>
@@ -18,4 +19,5 @@ $tab = [
             <a class="nav-link<?= $aktif === $k ? ' active' : '' ?>"<?= $aktif === $k ? ' aria-current="page"' : '' ?> href="<?= e(url($path)) ?>"><?= e($label) ?></a>
         </li>
     <?php endforeach; ?>
+    <li class="nav-item"><a class="nav-link" href="<?= e($rekapUrl) ?>">Rekap</a></li>
 </ul>
