@@ -20,7 +20,7 @@ use App\Models\Semester;
  * Pengisian jadwal pelajaran oleh guru (semester Aktif dan Draft).
  * - Wali kelas (di semester yang dipilih): semua slot kelasnya, dengan pasangan mapel-guru siapa pun.
  * - Guru lain: slot kosong atau slot miliknya sendiri, hanya dengan dirinya dan mapel yang ia ampu.
- * Validasi bentrok, jumlah jam, dan slot terkunci sama dengan Admin (Jadwal::simpanGrid).
+ * Validasi bentrok, jumlah jam, dan aturan jadwal mingguan sama dengan Admin (Jadwal::simpanGrid).
  */
 final class JadwalGuruController extends Controller
 {
@@ -61,20 +61,24 @@ final class JadwalGuruController extends Controller
             ? $semuaPasangan
             : array_values(array_filter($semuaPasangan, static fn ($p) => (int) $p['guru_id'] === (int) $guru['id']));
 
+        $mode = Jadwal::mode($semester);
+        $grid = $kelas !== null ? Jadwal::gridKelas($semesterId, (int) $kelas['id'], $mode['acuan']) : [];
         return $this->view('jadwal_guru/index', [
             'title'        => 'Jadwal Pelajaran',
             'guru'         => $guru,
+            'mode'         => $mode,
+            'kini'         => $kelas !== null && $mode['mode'] === 'mingguan' ? Jadwal::gridKelas($semesterId, (int) $kelas['id'], today()) : $grid,
             'semester'     => $semester,
             'semesters'    => $semesters,
             'daftarKelas'  => $daftarKelas,
             'kelasRow'     => $kelas,
             'wali'         => $wali,
             'perHari'      => JamPelajaran::perHari($semesterId),
-            'grid'         => $kelas !== null ? Jadwal::gridKelas($semesterId, (int) $kelas['id']) : [],
-            'bentrok'      => $kelas !== null ? Jadwal::slotGuruKelasLain($semesterId, (int) $kelas['id']) : [],
+            'grid'         => $grid,
+            'bentrok'      => $kelas !== null ? Jadwal::slotGuruKelasLain($semesterId, (int) $kelas['id'], $mode['acuan']) : [],
             'pasangan'     => $pasangan,
             'guruAktifIds' => array_map('intval', array_column($semuaPasangan, 'guru_id')),
-            'ringkasan'    => Jadwal::ringkasanGuru((int) $guru['id'], $semesterId),
+            'ringkasan'    => Jadwal::ringkasanGuru((int) $guru['id'], $semesterId, $mode['acuan']),
         ]);
     }
 
@@ -94,7 +98,7 @@ final class JadwalGuruController extends Controller
         if ($errors !== []) {
             Session::flash('_errors', $errors);
             Session::flash('_jadwal_input', $sel);
-            Session::alert('danger', 'Jadwal belum tersimpan: ' . count($errors) . ' slot bermasalah.');
+            Session::alert('danger', isset($errors['_']) ? 'Jadwal belum tersimpan.' : 'Jadwal belum tersimpan: ' . count($errors) . ' slot bermasalah.');
             return Response::redirect($kembali);
         }
         AuditLog::catat('ubah', 'jadwal', (int) $k['id'], null, [

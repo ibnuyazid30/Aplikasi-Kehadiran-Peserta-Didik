@@ -83,7 +83,36 @@ if [[ "$JENIS_IMPORT" != *"'kelas'"* ]]; then
     sql_root "ALTER TABLE import_log MODIFY jenis ENUM('guru','siswa','mapel','kelas') NOT NULL" \
         || mati "Gagal menambah jenis import 'kelas' pada import_log (lihat $LOG)."
     echo "    import_log.jenis: ditambah 'kelas' (import CSV kelas)."
-else
+    BERUBAH=1
+fi
+# Jadwal mingguan: rentang berlaku jadwal + bentrok diperiksa per rentang tanggal oleh aplikasi.
+# Jadwal yang sudah ada tetap berlaku sepanjang semester (kedua kolom NULL).
+ADA_BERLAKU="$(sql_root "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'jadwal' AND COLUMN_NAME IN ('berlaku_mulai','berlaku_sampai')")" \
+    || mati "Struktur tabel jadwal tidak dapat dibaca (lihat $LOG)."
+if [[ "$ADA_BERLAKU" != "2" ]]; then
+    sql_root "ALTER TABLE jadwal ADD COLUMN berlaku_mulai DATE NULL AFTER guru_id, ADD COLUMN berlaku_sampai DATE NULL AFTER berlaku_mulai" \
+        || mati "Gagal menambah kolom berlaku_mulai/berlaku_sampai pada jadwal (lihat $LOG)."
+    echo "    jadwal: ditambah kolom berlaku_mulai & berlaku_sampai (jadwal mingguan)."
+    BERUBAH=1
+fi
+ada_index() {
+    sql_root "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'jadwal' AND INDEX_NAME = '$1'"
+}
+for IDX in "idx_jadwal_slot_kelas:semester_id, kelas_id, hari, jam_ke" "idx_jadwal_slot_guru:semester_id, guru_id, hari, jam_ke"; do
+    NAMA="${IDX%%:*}"
+    if [[ "$(ada_index "$NAMA")" == "0" ]]; then
+        sql_root "ALTER TABLE jadwal ADD KEY $NAMA (${IDX#*:})" || mati "Gagal menambah index $NAMA (lihat $LOG)."
+        BERUBAH=1
+    fi
+done
+for NAMA in uk_jadwal_kelas uk_jadwal_guru; do
+    if [[ "$(ada_index "$NAMA")" != "0" ]]; then
+        sql_root "ALTER TABLE jadwal DROP INDEX $NAMA" || mati "Gagal menghapus unique key $NAMA (lihat $LOG)."
+        echo "    jadwal: unique key $NAMA diganti pemeriksaan bentrok per rentang tanggal."
+        BERUBAH=1
+    fi
+done
+if [[ -z "${BERUBAH:-}" ]]; then
     echo "    Struktur database sudah sesuai."
 fi
 

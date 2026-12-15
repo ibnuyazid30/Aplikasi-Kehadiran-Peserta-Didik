@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Models\Jadwal;
 use App\Models\JamPelajaran;
 use App\Models\Kehadiran;
 use DateInterval;
@@ -323,9 +324,10 @@ final class RekapService
             $base
         );
 
-        // Pertemuan terjadwal: slot jadwal mapel ini pada setiap hari efektif (hari ini: yang jam selesainya sudah lewat).
+        // Pertemuan terjadwal: slot jadwal mapel ini yang berlaku pada setiap hari efektif
+        // (hari ini: yang jam selesainya sudah lewat).
         $slot = Database::fetchAll(
-            "SELECT j.hari, jp.jam_selesai, g.nama AS guru, g.nip
+            "SELECT j.hari, j.berlaku_mulai, j.berlaku_sampai, jp.jam_selesai, g.nama AS guru, g.nip
                FROM jadwal j
                JOIN guru g ON g.id = j.guru_id
                JOIN jam_pelajaran jp ON jp.semester_id = j.semester_id AND jp.hari = j.hari AND jp.jam_ke = j.jam_ke
@@ -340,14 +342,20 @@ final class RekapService
             }
             $hari = (int) (new DateTimeImmutable($t))->format('N');
             foreach ($slot as $sl) {
-                if ((int) $sl['hari'] === $hari && ($t < today() || $sl['jam_selesai'] <= $jamSekarang)) {
+                if (
+                    (int) $sl['hari'] === $hari && Jadwal::berlakuPada($sl, $t)
+                    && ($t < today() || $sl['jam_selesai'] <= $jamSekarang)
+                ) {
                     $jadwalTerjadwal++;
                 }
             }
         }
         $guru = [];
         foreach ($slot as $sl) {
-            $guru[$sl['guru']] = ['nama' => $sl['guru'], 'nip' => $sl['nip']];
+            // Hanya guru yang jadwalnya berlaku pada rentang rekap.
+            if (($sl['berlaku_mulai'] === null || $sl['berlaku_mulai'] <= $sampai) && ($sl['berlaku_sampai'] === null || $sl['berlaku_sampai'] >= $dari)) {
+                $guru[$sl['guru']] = ['nama' => $sl['guru'], 'nip' => $sl['nip']];
+            }
         }
 
         $baris = [];
@@ -437,14 +445,15 @@ final class RekapService
             }
         }
 
-        // Kode mapel per hari & jam dari jadwal kelas; sesi yang sudah terisi memakai mapel jadwalnya sendiri.
+        // Kode mapel per hari & jam dari jadwal kelas (beserta rentang berlakunya);
+        // sesi yang sudah terisi memakai mapel jadwalnya sendiri.
         $mapelJadwal = [];
         foreach (Database::fetchAll(
-            'SELECT j.hari, j.jam_ke, m.kode FROM jadwal j JOIN mapel m ON m.id = j.mapel_id
+            'SELECT j.hari, j.jam_ke, j.berlaku_mulai, j.berlaku_sampai, m.kode FROM jadwal j JOIN mapel m ON m.id = j.mapel_id
               WHERE j.kelas_id = :k AND j.semester_id = :s',
             ['k' => $kelasId, 's' => $semId]
         ) as $row) {
-            $mapelJadwal[(int) $row['hari']][(int) $row['jam_ke']] = $row['kode'];
+            $mapelJadwal[(int) $row['hari']][] = $row;
         }
 
         $mapel = [];
@@ -497,11 +506,16 @@ final class RekapService
             }
         }
 
-        // Mapel untuk setiap tanggal dalam rentang: dari sesi bila ada, selain itu dari jadwal.
+        // Mapel untuk setiap tanggal dalam rentang: dari sesi bila ada, selain itu dari jadwal yang berlaku pada tanggal itu.
         $periode = new DatePeriod(new DateTimeImmutable($dari), new DateInterval('P1D'), (new DateTimeImmutable($sampai))->modify('+1 day'));
         foreach ($periode as $d) {
             $t = $d->format('Y-m-d');
-            $mapel[$t] = ($mapel[$t] ?? []) + ($mapelJadwal[(int) $d->format('N')] ?? []);
+            $mapel[$t] ??= [];
+            foreach ($mapelJadwal[(int) $d->format('N')] ?? [] as $row) {
+                if (Jadwal::berlakuPada($row, $t)) {
+                    $mapel[$t] += [(int) $row['jam_ke'] => $row['kode']];
+                }
+            }
         }
 
         return [

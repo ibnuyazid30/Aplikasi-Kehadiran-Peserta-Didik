@@ -105,11 +105,13 @@ final class Kehadiran
             "SELECT k.id, k.nama, g.nama AS wali_nama,
                     (SELECT COUNT(*) FROM jadwal j
                        JOIN jam_pelajaran jp ON jp.semester_id = j.semester_id AND jp.hari = j.hari AND jp.jam_ke = j.jam_ke
-                      WHERE j.kelas_id = k.id AND j.hari = :h1 AND jp.jam_selesai <= :jam1) AS jam_seharusnya,
+                      WHERE j.kelas_id = k.id AND j.hari = :h1 AND jp.jam_selesai <= :jam1
+                        AND " . Jadwal::sqlBerlaku('j', 'b1', 'b2') . ") AS jam_seharusnya,
                     (SELECT COUNT(*) FROM jadwal j
                        JOIN jam_pelajaran jp ON jp.semester_id = j.semester_id AND jp.hari = j.hari AND jp.jam_ke = j.jam_ke
                        JOIN sesi_kehadiran s ON s.kelas_id = j.kelas_id AND s.tanggal = :t1 AND s.jenis = 'per_jam' AND s.jam_ke = j.jam_ke
-                      WHERE j.kelas_id = k.id AND j.hari = :h2 AND jp.jam_selesai <= :jam2) AS jam_terisi,
+                      WHERE j.kelas_id = k.id AND j.hari = :h2 AND jp.jam_selesai <= :jam2
+                        AND " . Jadwal::sqlBerlaku('j', 'b3', 'b4') . ") AS jam_terisi,
                     EXISTS (SELECT 1 FROM sesi_kehadiran s WHERE s.kelas_id = k.id AND s.tanggal = :t2 AND s.jenis = 'harian') AS harian_terisi,
                     EXISTS (SELECT 1 FROM sesi_kehadiran s WHERE s.kelas_id = k.id AND s.tanggal = :t3) AS ada_sesi,
                     (SELECT COUNT(*) FROM anggota_kelas a JOIN siswa si ON si.id = a.siswa_id
@@ -119,7 +121,8 @@ final class Kehadiran
               WHERE k.semester_id = :s
               ORDER BY k.tingkat, k.nama",
             ['h1' => $hari, 'h2' => $hari, 'jam1' => $jamSekarang, 'jam2' => $jamSekarang,
-             't1' => $tanggal, 't2' => $tanggal, 't3' => $tanggal, 's' => $semesterId]
+             't1' => $tanggal, 't2' => $tanggal, 't3' => $tanggal, 's' => $semesterId,
+             'b1' => $tanggal, 'b2' => $tanggal, 'b3' => $tanggal, 'b4' => $tanggal]
         );
 
         $tidakHadir = [];

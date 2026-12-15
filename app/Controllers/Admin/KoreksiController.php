@@ -8,6 +8,7 @@ use App\Controllers\Controller;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
+use App\Models\Jadwal;
 use App\Models\Kelas;
 use App\Models\Semester;
 
@@ -34,8 +35,9 @@ final class KoreksiController extends Controller
         }
         $jadwalHariIni = [];
         foreach (Database::fetchAll(
-            'SELECT kelas_id, COUNT(*) AS n FROM jadwal WHERE semester_id = :s AND hari = :h GROUP BY kelas_id',
-            ['s' => (int) $semester['id'], 'h' => (int) date('N', strtotime(today()))]
+            'SELECT kelas_id, COUNT(*) AS n FROM jadwal j WHERE semester_id = :s AND hari = :h AND '
+                . Jadwal::sqlBerlaku('j', 't1', 't2') . ' GROUP BY kelas_id',
+            ['s' => (int) $semester['id'], 'h' => (int) date('N', strtotime(today())), 't1' => today(), 't2' => today()]
         ) as $row) {
             $jadwalHariIni[(int) $row['kelas_id']] = (int) $row['n'];
         }

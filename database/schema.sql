@@ -263,9 +263,15 @@ CREATE TABLE jadwal (
     jam_ke      TINYINT UNSIGNED NOT NULL,
     mapel_id    INT UNSIGNED     NOT NULL,
     guru_id     INT UNSIGNED     NOT NULL,
+    -- Rentang berlaku (perubahan jadwal di tengah semester). NULL = sejak awal / sampai akhir semester.
+    -- berlaku_mulai selalu hari Senin, berlaku_sampai selalu hari Minggu (diisi otomatis oleh aplikasi).
+    -- Bentrok slot kelas/guru pada rentang yang beririsan diperiksa aplikasi (Jadwal::simpanGrid).
+    berlaku_mulai  DATE NULL,
+    berlaku_sampai DATE NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_jadwal_kelas (semester_id, kelas_id, hari, jam_ke),
-    UNIQUE KEY uk_jadwal_guru (semester_id, guru_id, hari, jam_ke),
+    KEY idx_jadwal_slot_kelas (semester_id, kelas_id, hari, jam_ke),
+    KEY idx_jadwal_slot_guru (semester_id, guru_id, hari, jam_ke),
+    KEY idx_jadwal_jam (semester_id, hari, jam_ke),
     KEY idx_jadwal_semester_guru (semester_id, guru_id),
     KEY idx_jadwal_kelas (kelas_id, semester_id),
     KEY idx_jadwal_mapel (mapel_id),

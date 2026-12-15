@@ -35,15 +35,19 @@ final class JadwalController extends AdminController
                 $kelas = $k;
             }
         }
+        $mode = Jadwal::mode($semester);
+        $grid = $kelas !== null ? Jadwal::gridKelas($semesterId, (int) $kelas['id'], $mode['acuan']) : [];
         return $this->view('admin/jadwal/index', [
             'title'       => 'Jadwal Pelajaran',
+            'mode'        => $mode,
+            'kini'        => $kelas !== null && $mode['mode'] === 'mingguan' ? Jadwal::gridKelas($semesterId, (int) $kelas['id'], today()) : $grid,
             'semester'    => $semester,
             'semesters'   => Semester::all(),
             'daftarKelas' => $daftarKelas,
             'kelasRow'    => $kelas,
             'perHari'     => JamPelajaran::perHari($semesterId),
-            'grid'        => $kelas !== null ? Jadwal::gridKelas($semesterId, (int) $kelas['id']) : [],
-            'bentrok'     => $kelas !== null ? Jadwal::slotGuruKelasLain($semesterId, (int) $kelas['id']) : [],
+            'grid'        => $grid,
+            'bentrok'     => $kelas !== null ? Jadwal::slotGuruKelasLain($semesterId, (int) $kelas['id'], $mode['acuan']) : [],
             'pasangan'    => Guru::pasanganMapel(),
         ]);
     }
@@ -58,7 +62,7 @@ final class JadwalController extends AdminController
         if ($errors !== []) {
             Session::flash('_errors', $errors);
             Session::flash('_jadwal_input', $sel);
-            Session::alert('danger', 'Jadwal belum tersimpan: ' . count($errors) . ' slot bermasalah.');
+            Session::alert('danger', isset($errors['_']) ? 'Jadwal belum tersimpan.' : 'Jadwal belum tersimpan: ' . count($errors) . ' slot bermasalah.');
             return Response::redirect($kembali);
         }
         AuditLog::catat('ubah', 'jadwal', (int) $k['id'], null, ['kelas' => $k['nama'], 'semester_id' => $semesterId, 'slot' => array_filter($sel)]);

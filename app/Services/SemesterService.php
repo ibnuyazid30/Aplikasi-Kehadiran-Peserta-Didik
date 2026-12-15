@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Core\Database;
 use App\Models\AnggotaKelas;
 use App\Models\AuditLog;
+use App\Models\Jadwal;
 use App\Models\KenaikanDraft;
 use App\Models\Semester;
 use DateTimeImmutable;
@@ -247,8 +248,9 @@ final class SemesterService
                     "SELECT j.* FROM jadwal j
                        JOIN guru g ON g.id = j.guru_id AND g.status = 'aktif'
                        JOIN guru_mapel gm ON gm.guru_id = j.guru_id AND gm.mapel_id = j.mapel_id
-                      WHERE j.semester_id = :s",
-                    ['s' => $sumberId]
+                      WHERE j.semester_id = :s AND " . Jadwal::sqlBerlaku('j', 't1', 't2'),
+                    // Hanya jadwal terakhir yang berlaku (di akhir semester sumber); salinan berlaku sepanjang semester baru.
+                    ['s' => $sumberId, 't1' => $sumber['tgl_selesai'], 't2' => $sumber['tgl_selesai']]
                 ) as $j) {
                     $kelasBaru = $petaKelas[(int) $j['kelas_id']] ?? null;
                     $jamAda = Database::value(
@@ -265,7 +267,10 @@ final class SemesterService
                     );
                     $n++;
                 }
-                $total = (int) Database::value('SELECT COUNT(*) FROM jadwal WHERE semester_id = :s', ['s' => $sumberId]);
+                $total = (int) Database::value(
+                    'SELECT COUNT(*) FROM jadwal j WHERE j.semester_id = :s AND ' . Jadwal::sqlBerlaku('j', 't1', 't2'),
+                    ['s' => $sumberId, 't1' => $sumber['tgl_selesai'], 't2' => $sumber['tgl_selesai']]
+                );
                 $lewati += $total - $n - $lewati;
                 $hasil[] = "$n slot jadwal disalin" . ($lewati > 0 ? " ($lewati dilewati: guru nonaktif / tidak lagi mengampu mapel / jam tidak ada)." : '.');
             }

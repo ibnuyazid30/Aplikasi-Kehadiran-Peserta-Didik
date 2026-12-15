@@ -6,6 +6,8 @@
  * @var ?array $kelasRow
  * @var array<int, array<int, array>> $perHari
  * @var array<string, array> $grid
+ * @var array<string, array> $kini
+ * @var array $mode
  * @var array<string, string> $bentrok
  * @var list<array> $pasangan
  */
@@ -50,12 +52,14 @@ $arsip = $semester['status'] === 'arsip';
         'kelasRow'    => $kelasRow,
         'perHari'     => $perHari,
         'grid'        => $grid,
+        'kini'        => $kini,
+        'mode'        => $mode,
         'bentrok'     => $bentrok,
         'pasangan'    => $pasangan,
         'errors'      => $errors,
         'input'       => $input,
         'bacaSaja'    => $arsip,
         'hanyaGuruId' => null,
-        'keterangan'  => 'Pilihan berisi pasangan mapel – guru aktif yang mengampunya. Guru yang sudah mengajar di kelas lain pada jam yang sama tidak bisa dipilih. Slot yang sudah memiliki data kehadiran terkunci.',
+        'keterangan'  => 'Pilihan berisi pasangan mapel – guru aktif yang mengampunya. Guru yang sudah mengajar di kelas lain pada jam yang sama tidak bisa dipilih.',
     ]) ?>
 <?php endif; ?>
