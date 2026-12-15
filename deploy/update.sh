@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# =====================================================================
+# Sistem Kehadiran Siswa - pembaruan aplikasi
+#
+# Pemakaian:
+#   sudo bash /var/www/kehadiran/deploy/update.sh [--dir=FOLDER]
+#
+# Urutan: backup database -> git pull -> composer install ->
+#         atur ulang hak akses -> reload PHP-FPM dan web server.
+# schema.sql TIDAK PERNAH dijalankan oleh skrip ini.
+# =====================================================================
+
+set -Eeuo pipefail
+
+LOG=/var/log/kehadiran-install.log
+BACKUP_DIR=/var/backups/kehadiran
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+for arg in "$@"; do
+    case "$arg" in
+        --dir=*) DIR="${arg#*=}"; DIR="${DIR%/}" ;;
+        --bantuan|-h|--help)
+            echo "Pemakaian: sudo bash deploy/update.sh [--dir=FOLDER]"
+            echo "Backup database ke $BACKUP_DIR, git pull, composer install, atur hak akses, reload layanan."
+            exit 0 ;;
+        *) echo "Opsi tidak dikenal: $arg" >&2; exit 2 ;;
+    esac
+done
+
+if [[ -t 1 ]]; then HIJAU=$'\e[32m'; MERAH=$'\e[31m'; TEBAL=$'\e[1m'; BIASA=$'\e[0m'; else HIJAU=""; MERAH=""; TEBAL=""; BIASA=""; fi
+LANGKAH="persiapan"
+info()  { echo "${HIJAU}==>${BIASA} ${TEBAL}$*${BIASA}"; echo "==> $*" >>"$LOG"; }
+mati()  { echo "${MERAH}GAGAL:${BIASA} $*" >&2; echo "GAGAL: $*" >>"$LOG"; exit 1; }
+langkah() { LANGKAH="$1"; info "$1"; }
+jalan() { echo "+ $*" >>"$LOG"; "$@" >>"$LOG" 2>&1; }
+trap 'echo "${MERAH}GAGAL${BIASA} pada langkah: ${LANGKAH}. Lihat ${LOG}" >&2; echo "GAGAL pada langkah: ${LANGKAH}" >>"$LOG"' ERR
+
+layanan_reload() {
+    if [[ -d /run/systemd/system ]]; then jalan systemctl reload "$1"; else jalan service "$1" reload; fi
+}
+
+(( EUID == 0 )) || { echo "Jalankan sebagai root: sudo bash deploy/update.sh" >&2; exit 1; }
+touch "$LOG" && chmod 600 "$LOG"
+echo "===== $(date '+%F %T') update.sh $* =====" >>"$LOG"
+
+[[ -f "$DIR/.env" && -f "$DIR/composer.json" ]] || mati "Instalasi tidak ditemukan di $DIR. Pakai --dir=FOLDER."
+[[ -d "$DIR/.git" ]] || mati "$DIR bukan hasil git clone; perbarui kode secara manual (README bagian 9)."
+
+DB_NAMA="$(grep -m1 '^DB_DATABASE=' "$DIR/.env" | cut -d= -f2- | tr -d '"')"
+[[ "$DB_NAMA" =~ ^[A-Za-z0-9_]{1,64}$ ]] || mati "DB_DATABASE di .env tidak valid."
+
+# 1. Backup database
+langkah "Backup database $DB_NAMA"
+mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
+FILE_BACKUP="$BACKUP_DIR/${DB_NAMA}-$(date +%Y%m%d-%H%M%S).sql.gz"
+( umask 077
+  mysqldump --protocol=socket -uroot --single-transaction --triggers --routines "$DB_NAMA" 2>>"$LOG" | gzip >"$FILE_BACKUP" ) \
+    || { rm -f "$FILE_BACKUP"; mati "Backup database gagal; pembaruan dibatalkan (lihat $LOG)."; }
+echo "    Backup: $FILE_BACKUP"
+
+# 2. Kode terbaru
+langkah "Mengambil kode terbaru (git pull)"
+SEBELUM="$(git -c safe.directory="$DIR" -C "$DIR" rev-parse --short HEAD)"
+jalan git -c safe.directory="$DIR" -C "$DIR" pull --ff-only \
+    || mati "git pull gagal (ada perubahan lokal atau riwayat bercabang). Kode tidak diubah; lihat $LOG."
+SESUDAH="$(git -c safe.directory="$DIR" -C "$DIR" rev-parse --short HEAD)"
+echo "    Versi: $SEBELUM -> $SESUDAH"
+
+# 3. Dependensi
+langkah "Memasang dependensi PHP (composer install)"
+( cd "$DIR" && COMPOSER_ALLOW_SUPERUSER=1 jalan composer install --no-dev --optimize-autoloader --no-interaction ) \
+    || mati "composer install gagal (lihat $LOG)."
+
+# 4. Hak akses
+langkah "Mengatur ulang hak akses folder"
+chown -R root:www-data "$DIR"
+find "$DIR" -path "$DIR/.git" -prune -o -type d -exec chmod 750 {} +
+find "$DIR" -path "$DIR/.git" -prune -o -type f -exec chmod 640 {} +
+chmod 750 "$DIR/deploy/install.sh" "$DIR/deploy/update.sh"
+mkdir -p "$DIR/storage/logs" "$DIR/storage/uploads" "$DIR/storage/imports" "$DIR/storage/cache"
+chown -R www-data:www-data "$DIR/storage"
+find "$DIR/storage" -type d -exec chmod 770 {} +
+chmod 640 "$DIR/.env"
+
+# 5. Layanan
+langkah "Reload PHP-FPM dan web server"
+layanan_reload php8.3-fpm
+# Hanya web server yang melayani folder ini (dipasang oleh install.sh).
+if [[ -e /etc/nginx/sites-enabled/kehadiran.conf ]] \
+        && grep -qs "$DIR/public" /etc/nginx/sites-enabled/kehadiran.conf /etc/nginx/snippets/kehadiran-app.conf; then
+    jalan nginx -t || mati "Konfigurasi Nginx tidak valid (lihat $LOG)."
+    layanan_reload nginx
+elif grep -qs "$DIR/public" /etc/apache2/sites-enabled/kehadiran.conf; then
+    jalan apache2ctl configtest || mati "Konfigurasi Apache tidak valid (lihat $LOG)."
+    layanan_reload apache2
+else
+    echo "    Web server untuk $DIR tidak ditemukan; reload web server secara manual."
+fi
+
+LANGKAH="selesai"
+info "Pembaruan selesai ($SEBELUM -> $SESUDAH)."
+echo "    Bila ada masalah, pulihkan database: gunzip -c $FILE_BACKUP | sudo mysql $DB_NAMA"

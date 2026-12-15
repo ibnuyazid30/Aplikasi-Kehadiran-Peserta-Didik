@@ -45,7 +45,7 @@ app/            Controllers, Models, Middleware, Services, Views, Core (router, 
 bin/            buat-admin.php (membuat akun Admin pertama / reset password Admin)
 config/         app.php, database.php, routes.php
 database/       schema.sql, seed.sql (data demo), contoh_csv/ (CSV uji berisi baris error)
-deploy/         nginx/, apache/, php/, cron/  (contoh konfigurasi server)
+deploy/         install.sh (instalasi otomatis), update.sh (pembaruan), nginx/, apache/, php/, cron/
 docs/           SKENARIO_UJI.md (daftar skenario uji manual per peran)
 public/         index.php (front controller), assets/ (CSS, JS, Chart.js lokal), templates/ (template CSV)
 storage/        logs/, uploads/ (logo), imports/ (CSV sementara), cache/ (statistik, login, PDF)
@@ -65,6 +65,94 @@ Contoh di bawah memakai:
 - database `kehadiran` dengan user `kehadiran`
 
 Semua perintah dijalankan sebagai pengguna dengan akses `sudo`.
+
+Ada dua cara: **instalasi otomatis** (3.0, disarankan) yang menjalankan seluruh langkah
+3.1–3.10 dengan satu skrip, atau **instalasi manual** langkah demi langkah (3.1–3.10).
+
+### 3.0 Instalasi otomatis (disarankan)
+
+Skrip `deploy/install.sh` hanya untuk **Ubuntu Server 24.04 LTS** dan harus dijalankan sebagai
+root dari folder hasil clone:
+
+```bash
+sudo apt update && sudo apt install -y git
+```
+
+```bash
+sudo git clone https://github.com/ibnuyazid30/Aplikasi-Kehadiran-Peserta-Didik.git /var/www/kehadiran
+```
+
+```bash
+cd /var/www/kehadiran && sudo bash deploy/install.sh
+```
+
+Skrip menanyakan hal berikut. Tekan Enter untuk memakai nilai bawaan dalam `[kurung]`:
+
+| Pertanyaan | Bawaan |
+|---|---|
+| Folder instalasi | `/var/www/kehadiran` (folder hasil clone bila sudah terpasang) |
+| Domain aplikasi | – (wajib, mis. `absensi.sekolah.sch.id`) |
+| Web server | `nginx` (atau `apache`) |
+| Nama database / user database | `kehadiran` / `kehadiran` |
+| Buat sertifikat HTTPS sekarang? | tidak (`y` bila domain sudah mengarah ke server) |
+| Email Let's Encrypt | kosong (hanya ditanya bila HTTPS = ya) |
+| Muat data demo? | tidak (**jangan** untuk produksi) |
+| Aktifkan firewall ufw? | tidak (bila ya: SSH, HTTP, HTTPS diizinkan) |
+| Server database (bila belum terpasang) | `mysql` (MySQL 8; atau `mariadb`) |
+| Username & password Admin pertama | `admin`; password tidak tampil saat diketik, min. 8 karakter |
+
+Lalu skrip menjalankan, berurutan, dan **berhenti seketika** bila satu langkah gagal (pesan
+menyebut langkah yang gagal; rincian di `/var/log/kehadiran-install.log`):
+
+1. memeriksa OS dan hak root;
+2. memasang paket (PHP 8.3 + ekstensi, Nginx/Apache, MySQL/MariaDB bila belum ada, composer, certbot, cron);
+3. menyalin kode ke folder instalasi (bila skrip dijalankan dari folder lain) dan `composer install --no-dev`;
+4. membuat database dan user dengan hak terbatas (`SELECT, INSERT, UPDATE, DELETE`); password
+   database dibuat acak, hanya disimpan di `.env` (mode 640) dan **tidak pernah ditampilkan**;
+5. mengimpor `schema.sql` (dan `seed.sql` bila data demo dipilih) dengan akun root MySQL;
+6. menulis `.env` dan mengatur hak akses folder (seperti 3.6);
+7. memasang `99-kehadiran.ini`, konfigurasi Nginx/Apache untuk domain tersebut, dan cron (3.10);
+8. membuat sertifikat Let's Encrypt bila dipilih (3.8);
+9. membuat akun Admin pertama lewat `bin/buat-admin.php` (dilewati bila sudah ada Admin).
+
+**Tanpa tanya** (mis. untuk otomasi): isi lewat opsi, password Admin lewat variabel lingkungan:
+
+```bash
+sudo KEHADIRAN_ADMIN_PASSWORD='GantiDenganPasswordKuat' bash deploy/install.sh --domain=absensi.sekolah.sch.id --email=it@sekolah.sch.id --https=ya --tanpa-tanya
+```
+
+| Opsi | Arti |
+|---|---|
+| `--domain=NAMA` | domain aplikasi |
+| `--email=ALAMAT` | email Let's Encrypt |
+| `--dir=FOLDER` | folder instalasi |
+| `--web=nginx\|apache` | web server |
+| `--db=mysql\|mariadb` | server database yang dipasang bila belum ada |
+| `--db-nama=NAMA`, `--db-user=NAMA` | nama database dan user aplikasi |
+| `--https=ya\|tidak` | buat sertifikat Let's Encrypt sekarang |
+| `--demo=ya\|tidak` | muat data demo |
+| `--ufw=ya\|tidak` | aktifkan firewall ufw |
+| `--admin=USERNAME` | username Admin pertama |
+| `--tanpa-tanya` | tidak bertanya; pakai opsi dan nilai bawaan |
+| `--https-saja` | hanya mengaktifkan HTTPS pada instalasi yang sudah ada |
+| `--bantuan` | tampilkan daftar opsi |
+
+**Bila HTTPS gagal** (domain belum mengarah ke server atau port 80 tertutup), instalasi tetap
+diselesaikan dalam mode HTTP dengan `SESSION_SECURE_COOKIE=false`. Setelah DNS siap, aktifkan
+HTTPS (sertifikat dibuat, konfigurasi web diganti ke HTTPS, `.env` diubah ke
+`SESSION_SECURE_COOKIE=true`):
+
+```bash
+sudo bash /var/www/kehadiran/deploy/install.sh --https-saja
+```
+
+**Aman dijalankan ulang.** Bila database sudah berisi tabel, `schema.sql`/`seed.sql` **tidak**
+dijalankan (data tidak terhapus); bila `.env` sudah ada, file itu dipakai apa adanya; kode yang
+sudah ada di folder instalasi tidak ditimpa. Untuk memperbarui aplikasi pakai `deploy/update.sh`
+(bagian 9).
+
+Setelah selesai, lanjutkan ke [bagian 5](#5-langkah-pertama-setelah-instalasi). Langkah 3.1–3.10
+di bawah ini tidak perlu dijalankan lagi.
 
 ### 3.1 Pasang paket
 
@@ -430,8 +518,9 @@ sudo cp /var/www/kehadiran/deploy/apache/kehadiran.conf /etc/apache2/sites-avail
 ```
 
 Sebelum sertifikat ada, buat sertifikat dulu dengan certbot webroot (seperti 3.8, dengan
-`--deploy-hook "systemctl reload apache2"`) saat hanya blok `:80` yang aktif, atau sementara
-hapus blok `<IfModule mod_ssl.c>` dari file. Lalu:
+`--deploy-hook "systemctl reload apache2"`) memakai `deploy/apache/kehadiran-http.conf`
+(VirtualHost HTTP saja, butuh `SESSION_SECURE_COOKIE=false` selama dipakai), lalu ganti ke
+`kehadiran.conf`. Lalu:
 
 ```bash
 sudo a2ensite kehadiran && sudo apache2ctl configtest && sudo systemctl reload apache2
@@ -446,7 +535,19 @@ document root salah diarahkan ke folder aplikasi.
 
 ## 9. Pembaruan aplikasi, backup, dan perawatan
 
-**Pembaruan kode** (backup dulu, lihat di bawah):
+**Pembaruan otomatis** (untuk instalasi hasil `git clone`):
+
+```bash
+sudo bash /var/www/kehadiran/deploy/update.sh
+```
+
+Skrip ini berurutan: backup database ke `/var/backups/kehadiran/NAMADB-TANGGAL-JAM.sql.gz`
+(hanya bisa dibaca root) → `git pull --ff-only` → `composer install --no-dev` → mengatur ulang
+hak akses folder → reload PHP-FPM dan web server. Bila satu langkah gagal, skrip berhenti
+(backup gagal = kode tidak disentuh). `schema.sql` **tidak pernah** dijalankan oleh skrip ini.
+Folder lain: tambahkan `--dir=FOLDER`. Log ada di `/var/log/kehadiran-install.log`.
+
+**Pembaruan manual** (backup dulu, lihat di bawah):
 
 ```bash
 cd /var/www/kehadiran && sudo git pull && sudo composer install --no-dev --optimize-autoloader --no-interaction
@@ -492,6 +593,9 @@ Statistik paling lambat 10 menit kemudian.
 | Admin lupa password | Jalankan `bin/buat-admin.php` dengan username Admin yang ada, jawab `y`. |
 | Tidak bisa membuat akun guru/sekretaris | Password Default Guru/Sekretaris belum diatur di **Pengaturan Sekolah**. |
 | Jam di aplikasi tidak sesuai | Atur zona waktu di **Pengaturan Sekolah** (WIB Asia/Jakarta, WITA Asia/Makassar, WIT Asia/Jayapura). |
+| `install.sh`/`update.sh` berhenti dengan "GAGAL pada langkah: …" | Baca bagian akhir `/var/log/kehadiran-install.log`, perbaiki penyebabnya, lalu jalankan ulang skrip (aman dijalankan ulang). |
+| `install.sh` memberi peringatan "certbot gagal" | Domain belum mengarah ke IP server atau port 80 tertutup. Aplikasi berjalan lewat HTTP; setelah DNS siap jalankan `sudo bash deploy/install.sh --https-saja`. |
+| `update.sh`: "git pull gagal" | Ada perubahan lokal pada file aplikasi. Lihat `sudo git -C /var/www/kehadiran status`, kembalikan perubahan itu, lalu ulangi. |
 | Import `schema.sql` gagal pada trigger | Import dengan akun root MySQL (`sudo mysql ...`), bukan user aplikasi. |
 
 ## 11. Skenario uji manual
