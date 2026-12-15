@@ -51,6 +51,7 @@ final class Menu
                     ['label' => 'Koreksi Kehadiran', 'url' => '/admin/koreksi', 'aktif' => '/admin/koreksi'],
                     ['label' => 'Rekap Kehadiran', 'url' => '/rekap', 'aktif' => '/rekap'],
                     ['label' => 'Rekap per Mapel', 'url' => '/rekap/mapel', 'aktif' => '/rekap/mapel'],
+                    ['label' => 'Statistik', 'url' => '/admin/statistik', 'aktif' => '/admin/statistik'],
                     ['label' => 'Cetak PDF', 'url' => '/admin/cetak', 'aktif' => '/admin/cetak'],
                 ],
             ];

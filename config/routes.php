@@ -22,6 +22,7 @@ use App\Controllers\Admin\MapelController;
 use App\Controllers\Admin\PengaturanController;
 use App\Controllers\Admin\SemesterController;
 use App\Controllers\Admin\SiswaController;
+use App\Controllers\Admin\StatistikController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\GuruMapelController;
@@ -148,6 +149,13 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], f
     $r->get('/cetak/guru', [CetakController::class, 'guru']);
     $r->get('/cetak/siswa', [CetakController::class, 'siswa']);
     $r->get('/cetak/akun', [CetakController::class, 'akun']);
+
+    // Statistik: tab keaktifan & absensi, data grafik (JSON), CSV, PDF, riwayat siswa
+    $r->get('/statistik', [StatistikController::class, 'index']);
+    $r->get('/statistik/data', [StatistikController::class, 'data']);
+    $r->get('/statistik/csv', [StatistikController::class, 'csv']);
+    $r->post('/statistik/pdf', [StatistikController::class, 'pdf']);
+    $r->get('/statistik/siswa/{id:\d+}', [StatistikController::class, 'siswa']);
 });
 
 // ---------------------------------------------------------------------
