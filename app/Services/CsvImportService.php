@@ -16,6 +16,7 @@ use App\Models\Mapel;
 use App\Models\Semester;
 use App\Models\Siswa;
 use App\Models\User;
+use finfo;
 use RuntimeException;
 
 /**
@@ -37,9 +38,11 @@ final class CsvImportService
         'siswa' => ['nama', 'jenis_kelamin', 'nis', 'nisn', 'kelas'],
         'mapel' => ['kode', 'nama'],
         'kelas' => ['nama', 'tingkat', 'wali_kelas'],
+        // Hanya dari halaman Hari Libur (tidak ada di menu Import).
+        'hari_libur' => ['tanggal', 'keterangan'],
     ];
 
-    public const LABEL = ['guru' => 'Guru', 'siswa' => 'Siswa', 'mapel' => 'Mata Pelajaran', 'kelas' => 'Kelas'];
+    public const LABEL = ['guru' => 'Guru', 'siswa' => 'Siswa', 'mapel' => 'Mata Pelajaran', 'kelas' => 'Kelas', 'hari_libur' => 'Hari Libur'];
 
     /** Jenis import yang memakai semester tujuan. */
     public const PAKAI_SEMESTER = ['siswa', 'kelas'];
@@ -49,6 +52,39 @@ final class CsvImportService
     // -----------------------------------------------------------------
     // Membaca file
     // -----------------------------------------------------------------
+
+    /**
+     * Validasi file upload CSV (ada, ukuran <= 2 MB, ekstensi .csv, MIME teks).
+     *
+     * @return string nama file asli
+     */
+    public static function validasiUpload(?array $file): string
+    {
+        if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            throw new RuntimeException('Pilih file CSV terlebih dahulu.');
+        }
+        if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            throw new RuntimeException('Ukuran file maksimal 2 MB.');
+        }
+        if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
+            throw new RuntimeException('Upload file gagal, silakan coba lagi.');
+        }
+        if ((int) $file['size'] === 0) {
+            throw new RuntimeException('File kosong.');
+        }
+        if ((int) $file['size'] > self::MAKS_BYTE) {
+            throw new RuntimeException('Ukuran file maksimal 2 MB.');
+        }
+        $nama = basename((string) $file['name']);
+        if (strtolower(pathinfo($nama, PATHINFO_EXTENSION)) !== 'csv') {
+            throw new RuntimeException('File harus berekstensi .csv.');
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']);
+        if (!in_array($mime, self::MIME, true)) {
+            throw new RuntimeException('Isi file bukan CSV teks (terdeteksi ' . $mime . ').');
+        }
+        return $nama;
+    }
 
     /**
      * Membaca CSV: deteksi pemisah koma/titik koma, buang BOM UTF-8,

@@ -114,6 +114,11 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], f
     $r->get('/hari-libur', [HariLiburController::class, 'index']);
     $r->post('/hari-libur', [HariLiburController::class, 'store']);
     $r->post('/hari-libur/{tanggal:[0-9-]+}/hapus', [HariLiburController::class, 'destroy']);
+    $r->post('/hari-libur/ambil', [HariLiburController::class, 'ambil']);
+    $r->post('/hari-libur/import', [HariLiburController::class, 'import']);
+    $r->get('/hari-libur/pratinjau', [HariLiburController::class, 'pratinjau']);
+    $r->post('/hari-libur/pratinjau', [HariLiburController::class, 'simpanPratinjau']);
+    $r->post('/hari-libur/pratinjau/batal', [HariLiburController::class, 'batal']);
 
     // Semester & wizard
     $r->get('/semester', [SemesterController::class, 'index']);

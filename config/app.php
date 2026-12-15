@@ -21,6 +21,9 @@ return [
         'lock_minutes' => (int) env('LOGIN_LOCK_MINUTES', 15),
     ],
 
+    // Kalender libur nasional (iCal) untuk tombol "Ambil Libur Nasional"; kosong = Google Kalender Indonesia.
+    'hari_libur_ics' => env('HARI_LIBUR_ICS_URL'),
+
     'password' => [
         'min_length' => 5,
         // bcrypt hanya memakai 72 byte pertama, jadi password lebih panjang ditolak.

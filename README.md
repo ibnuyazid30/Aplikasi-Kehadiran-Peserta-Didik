@@ -447,7 +447,19 @@ Urutan yang disarankan di server baru (login sebagai Admin):
    dan **Jadwal Pelajaran** (boleh juga diisi para guru, lihat di bawah), import/tambah siswa ke
    kelasnya, lalu **Aktifkan Semester**.
 5. **Hari Libur**: masukkan tanggal libur nasional/sekolah (input kehadiran diblokir dan
-   tanggal itu tidak dihitung sebagai sesi yang seharusnya diisi).
+   tanggal itu tidak dihitung sebagai sesi yang seharusnya diisi). Cara cepat:
+   - **Ambil Libur Nasional**: pilih tahun lalu klik tombolnya. Libur nasional dan cuti bersama
+     diambil dari kalender publik Google "Hari libur di Indonesia" (server perlu internet; alamat
+     lain bisa diatur dengan `HARI_LIBUR_ICS_URL` di `.env`).
+   - **Import CSV**: kolom `tanggal; keterangan` (tanggal `YYYY-MM-DD` atau `DD/MM/YYYY`), untuk
+     libur khusus sekolah atau server tanpa internet. File dihapus segera setelah dibaca.
+
+   Keduanya tampil dulu di **Pratinjau Hari Libur**: centang tanggal yang benar-benar diliburkan
+   sekolah dan ubah keterangan bila perlu, lalu **Simpan yang Dicentang**. Libur nasional tercentang
+   otomatis; perayaan, hari Minggu, dan tanggal yang sudah punya data kehadiran tidak. Tanggal yang
+   sudah terdaftar tidak ditimpa, tanggal di semester arsip tidak bisa dipilih, dan tanggal
+   "(belum pasti)" diberi catatan. Tidak ada pengambilan otomatis terjadwal; periksa juga keputusan
+   cuti bersama terbaru dari pemerintah.
 6. Wali Kelas login, buka **Sekretaris Kelas**, pilih 1–2 siswa lalu **Generate Akun**.
 
 **Kop cetak PDF.** Semua PDF memakai kop yang sama, diisi di **Pengaturan Sekolah**:

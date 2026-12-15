@@ -44,3 +44,13 @@ File di folder ini sengaja berisi baris valid **dan** baris error untuk menguji 
 | 4 | (kode kosong) | Error | kode wajib diisi |
 | 5 | EKO Ekonomi | Baru | |
 | 6 | EKO Ekonomi Lanjut | Error | kode duplikat dengan baris 5 |
+
+## contoh_hari_libur.csv (pemisah titik koma; halaman Hari Libur → Import CSV, bukan menu Import)
+
+| Baris | Data | Status pratinjau | Alasan |
+|---|---|---|---|
+| 2–3 | 4 & 5 Januari 2027 Libur semester ganjil | Bisa disimpan (tercentang) | format `YYYY-MM-DD` dan `DD/MM/YYYY` |
+| 4 | 17 Agustus 2026 | Sudah terdaftar | tidak ditimpa |
+| 5 | 14 Desember 2026 Rapat guru | Bisa disimpan (tidak tercentang) | sudah ada sesi kehadiran |
+| 6 | 31/02/2027 | Error | tanggal tidak valid |
+| 7 | 21 Juni 2027 | Error | keterangan wajib diisi |

@@ -13,7 +13,6 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Models\Semester;
 use App\Services\CsvImportService;
-use finfo;
 use RuntimeException;
 use Throwable;
 
@@ -65,7 +64,7 @@ final class ImportController extends AdminController
 
         $file = $request->file('file');
         try {
-            $nama = $this->validasiUpload($file);
+            $nama = CsvImportService::validasiUpload($file);
             $token = bin2hex(random_bytes(16));
             $tujuan = CsvImportService::folder() . '/' . $token . '.csv';
             if (!move_uploaded_file((string) $file['tmp_name'], $tujuan)) {
@@ -200,37 +199,6 @@ final class ImportController extends AdminController
             }
         }
         return Semester::aktif() ?? ($semesters[0] ?? null);
-    }
-
-    /**
-     * @return string nama file asli (untuk import_log)
-     */
-    private function validasiUpload(?array $file): string
-    {
-        if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            throw new RuntimeException('Pilih file CSV terlebih dahulu.');
-        }
-        if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-            throw new RuntimeException('Ukuran file maksimal 2 MB.');
-        }
-        if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
-            throw new RuntimeException('Upload file gagal, silakan coba lagi.');
-        }
-        if ((int) $file['size'] === 0) {
-            throw new RuntimeException('File kosong.');
-        }
-        if ((int) $file['size'] > CsvImportService::MAKS_BYTE) {
-            throw new RuntimeException('Ukuran file maksimal 2 MB.');
-        }
-        $nama = basename((string) $file['name']);
-        if (strtolower(pathinfo($nama, PATHINFO_EXTENSION)) !== 'csv') {
-            throw new RuntimeException('File harus berekstensi .csv.');
-        }
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']);
-        if (!in_array($mime, CsvImportService::MIME, true)) {
-            throw new RuntimeException('Isi file bukan CSV teks (terdeteksi ' . $mime . ').');
-        }
-        return $nama;
     }
 
     /**
