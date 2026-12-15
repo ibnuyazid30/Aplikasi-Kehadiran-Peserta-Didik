@@ -175,7 +175,7 @@ bebaskan_port_web() {
     fi
     command -v "$lain" >/dev/null 2>&1 || [[ -x "/usr/sbin/$lain" ]] || return 0
     layanan_aktif "$lain" || { rm -f "$situs_dir/kehadiran.conf"; return 0; }
-    lain_situs="$(find "$situs_dir" -mindepth 1 -maxdepth 1 ! -name kehadiran.conf ! -name default ! -name 000-default.conf -printf '%f ' 2>/dev/null || true)"
+    lain_situs="$(find "$situs_dir" -mindepth 1 -maxdepth 1 ! -name kehadiran.conf ! -name default ! -name 000-default.conf -printf '%f ' 2>/dev/null || true)"; lain_situs="${lain_situs% }"
     if [[ -n "$lain_situs" ]]; then
         mati "$lain_nama sedang berjalan dan melayani situs lain ($lain_situs) di port 80/443, sehingga $WEB tidak bisa dipakai. Pakai --web=${lain/apache2/apache} atau pindahkan situs tersebut lebih dulu."
     fi
