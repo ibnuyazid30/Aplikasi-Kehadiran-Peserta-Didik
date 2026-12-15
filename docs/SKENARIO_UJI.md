@@ -61,7 +61,9 @@ Semester arsip 2025/2026 Genap berisi kelas X-1 (wali Siti) dan X-2 (wali Agus).
 | ADM-13 | Jam tumpang tindih | Atur jam ke-2 mulai sebelum jam ke-1 selesai. | Ditolak. | |
 | ADM-14 | Jadwal bentrok | Jadwal → pasang guru yang sama di 2 kelas pada hari dan jam yang sama. | Ditolak (bentrok). Guru hanya bisa dipilih untuk mapel yang diampunya. | |
 | ADM-15 | Wali kelas ganda | Kelas → jadikan satu guru wali di 2 kelas pada semester yang sama. | Ditolak. | |
-| ADM-16 | Pengaturan sekolah | Ubah nama sekolah, unggah logo PNG < 1 MB; coba unggah file bukan gambar atau > 1 MB. | Logo valid tersimpan dengan nama acak dan tampil di kop PDF/halaman login; file tidak valid ditolak. | |
+| ADM-16 | Pengaturan sekolah | Ubah nama sekolah, unggah logo PNG < 1 MB; coba unggah file bukan gambar atau > 1 MB. | Logo valid tersimpan dengan nama acak dan tampil di kop PDF; file tidak valid ditolak. | |
+| ADM-17 | Salin jam pelajaran & menu aktif | Jam Pelajaran: ubah Senin menjadi 9 jam, **Salin ke → Selasa**; lalu pilih 6 hari dan **Salin ke → Semua hari lain**; klik Simpan. Buka juga **Rekap per Mapel**. | Konfirmasi "Timpa jam … dengan jam Senin?" muncul hanya bila hari tujuan berisi jam berbeda; jumlah jam dan semua jam Selasa s.d. Sabtu sama dengan Senin; Sabtu hanya ada di pilihan bila 6 hari; belum tersimpan sebelum Simpan (validasi server tetap berlaku). Tombol Salin tidak ada di semester Arsip. Di menu hanya **Rekap per Mapel** yang tersorot (bukan juga Rekap Kehadiran). | |
+| ADM-18 | Kop cetak | Pengaturan Sekolah: isi Baris Instansi 2 baris, Alamat 4 baris, unggah Logo Pemerintah Daerah dan Logo Sekolah, simpan, klik **Pratinjau Kop (PDF)**; cetak satu rekap. Coba Baris Instansi 6 baris; hapus logo pemda. | Kop: logo pemda kiri, logo sekolah kanan, baris instansi, nama sekolah tebal, baris alamat, garis ganda; sama di pratinjau dan rekap. 6 baris ditolak ("maksimal 5 baris"). Logo pemda dihapus → kolom kiri kosong, teks tetap di tengah. | |
 
 ## C. Semester dan kenaikan kelas
 

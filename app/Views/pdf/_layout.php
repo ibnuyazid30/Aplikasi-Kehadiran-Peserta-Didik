@@ -1,6 +1,6 @@
 <?php
 /**
- * Layout PDF: kop sekolah + logo, judul, isi.
+ * Layout PDF: kop (baris instansi, nama sekolah, alamat, logo kiri & kanan), judul, isi.
  *
  * @var array  $sekolah
  * @var string $judul
@@ -15,12 +15,16 @@
 <style>
     @page { margin: 34px 36px 42px 36px; }
     body { font-family: "DejaVu Sans", sans-serif; font-size: 9px; color: #111; }
-    .kop { width: 100%; border-bottom: 2.5px double #000; padding-bottom: 6px; margin-bottom: 8px; }
-    .kop td { vertical-align: middle; }
-    .kop .logo { width: 62px; }
-    .kop .logo img { width: 56px; height: 56px; }
-    .kop .nama { font-size: 15px; font-weight: bold; text-transform: uppercase; }
-    .kop .alamat { font-size: 9px; }
+    /* Kop: logo pemda (kiri), teks tengah, logo sekolah (kanan), garis tebal + tipis. */
+    .kop { width: 100%; border-collapse: collapse; font-family: "DejaVu Serif", serif; }
+    .kop td { vertical-align: middle; padding: 0; }
+    .kop td.logo { width: 96px; text-align: center; }
+    .kop td.logo img { max-width: 90px; max-height: 90px; }
+    .kop td.teks { text-align: center; line-height: 1.2; }
+    .kop .instansi { font-size: 14px; text-transform: uppercase; }
+    .kop .nama { font-size: 18px; font-weight: bold; text-transform: uppercase; margin: 1px 0; }
+    .kop .alamat { font-size: 9.5px; }
+    .garis-kop { border-top: 2.6px solid #000; border-bottom: 0.8px solid #000; height: 1.6px; margin: 6px 0 8px; }
     h1 { font-size: 12px; text-align: center; margin: 6px 0 4px; }
     .info { width: 100%; margin-bottom: 6px; font-size: 9px; }
     .info td { padding: 1px 4px 1px 0; }
@@ -52,15 +56,21 @@
 <body>
 <table class="kop">
     <tr>
-        <?php if ($sekolah['logo'] !== null): ?>
-            <td class="logo"><img src="<?= $sekolah['logo'] ?>" alt=""></td>
-        <?php endif; ?>
-        <td>
+        <?php /* Kolom logo selalu ada (walau kosong) agar teks tetap di tengah. */ ?>
+        <td class="logo"><?php if ($sekolah['logo_pemda'] !== null): ?><img src="<?= $sekolah['logo_pemda'] ?>" alt=""><?php endif; ?></td>
+        <td class="teks">
+            <?php foreach ($sekolah['instansi'] as $baris): ?>
+                <div class="instansi"><?= e($baris) ?></div>
+            <?php endforeach; ?>
             <div class="nama"><?= e($sekolah['nama']) ?></div>
-            <div class="alamat"><?= e($sekolah['alamat']) ?></div>
+            <?php foreach ($sekolah['baris_alamat'] as $baris): ?>
+                <div class="alamat"><?= e($baris) ?></div>
+            <?php endforeach; ?>
         </td>
+        <td class="logo"><?php if ($sekolah['logo'] !== null): ?><img src="<?= $sekolah['logo'] ?>" alt=""><?php endif; ?></td>
     </tr>
 </table>
+<div class="garis-kop"></div>
 <h1><?= e($judul) ?></h1>
 <?= $content ?>
 </body>

@@ -41,9 +41,11 @@ DROP TABLE IF EXISTS _seed_anggota;
 -- Pengaturan sekolah
 -- ---------------------------------------------------------------------
 REPLACE INTO pengaturan (`key`, `value`) VALUES
+    ('kop_instansi', 'PEMERINTAH PROVINSI CONTOH\nDINAS PENDIDIKAN'),
     ('nama_sekolah', 'SMA Negeri Contoh'),
-    ('alamat_sekolah', 'Jl. Pendidikan No. 1, Kota Contoh, Provinsi Contoh 12345'),
+    ('alamat_sekolah', 'Jl. Pendidikan No. 1, Kelurahan Contoh\nKecamatan Contoh, Kota Contoh 12345\nTelp. (0123) 456789, Pos-el: info@sman-contoh.sch.id'),
     ('logo_sekolah', ''),
+    ('logo_pemda', ''),
     ('kepala_sekolah_nama', 'Drs. Hendra Wijaya, M.Pd.'),
     ('kepala_sekolah_nip', '196805121994031004'),
     ('zona_waktu', 'Asia/Jakarta'),

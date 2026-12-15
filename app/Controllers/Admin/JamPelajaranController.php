@@ -28,6 +28,7 @@ final class JamPelajaranController extends AdminController
             'semester'  => $semester,
             'semesters' => Semester::all(),
             'perHari'   => JamPelajaran::perHari((int) $semester['id']),
+            'scripts'   => ['js/jam.js'],
         ]);
     }
 

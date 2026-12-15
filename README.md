@@ -434,8 +434,8 @@ uji dipasang setelah itu, Admin dapat menggeser tanggal selesai semester aktif d
 
 Urutan yang disarankan di server baru (login sebagai Admin):
 
-1. **Pengaturan Sekolah**: nama, alamat, logo (PNG/JPG maks. 1 MB), nama dan NIP Kepala
-   Sekolah, **Password Default Guru** dan **Password Default Sekretaris** (wajib diisi sebelum
+1. **Pengaturan Sekolah**: isi kop cetak (lihat di bawah), nama dan NIP Kepala Sekolah,
+   **Password Default Guru** dan **Password Default Sekretaris** (wajib diisi sebelum
    membuat akun guru/sekretaris), batas hari edit guru, ambang label keaktifan.
 2. **Mata Pelajaran**: tambah manual atau import CSV (menu **Import CSV**, unduh template dulu).
 3. **Guru**: tambah manual atau import CSV. Akun login dibuat otomatis dengan Password Default
@@ -447,6 +447,24 @@ Urutan yang disarankan di server baru (login sebagai Admin):
 5. **Hari Libur**: masukkan tanggal libur nasional/sekolah (input kehadiran diblokir dan
    tanggal itu tidak dihitung sebagai sesi yang seharusnya diisi).
 6. Wali Kelas login, buka **Sekretaris Kelas**, pilih 1–2 siswa lalu **Generate Akun**.
+
+**Kop cetak PDF.** Semua PDF memakai kop yang sama, diisi di **Pengaturan Sekolah**:
+
+| Isian | Posisi di kop |
+|---|---|
+| Baris Instansi (mis. `PEMERINTAH PROVINSI ...` lalu `DINAS PENDIDIKAN`) | di atas nama sekolah, satu baris per baris, maks. 5 baris, boleh kosong |
+| Nama Sekolah | tengah, huruf besar tebal |
+| Alamat (alamat, kecamatan/kota, telepon, pos-el/laman) | di bawah nama sekolah, satu baris per baris, maks. 5 baris |
+| Logo Pemerintah Daerah | kiri (PNG/JPG maks. 1 MB, boleh kosong) |
+| Logo Sekolah | kanan (PNG/JPG maks. 1 MB) |
+
+Di bawahnya tercetak garis ganda (tebal dan tipis). Tombol **Pratinjau Kop (PDF)** menampilkan
+kop dari pengaturan yang sudah disimpan, untuk dicek sebelum mencetak laporan.
+
+**Jam Pelajaran.** Isi satu hari (mis. Senin), lalu pakai **Salin ke** di kartu hari itu untuk
+menyalin jumlah jam serta jam mulai/selesai ke hari tertentu atau **Semua hari lain**, ubah
+seperlunya (mis. Jumat lebih pendek), kemudian klik **Simpan Jam Pelajaran**. Penyalinan belum
+tersimpan sebelum tombol Simpan ditekan.
 
 ## 6. Cara mengganti semester
 

@@ -66,26 +66,40 @@ final class PdfService
     }
 
     /**
-     * Data kop sekolah: nama, alamat, logo (data URI), kepala sekolah.
+     * Data kop sekolah: baris instansi, nama, baris alamat, logo sekolah (kanan) dan
+     * logo pemerintah daerah (kiri) sebagai data URI, kepala sekolah.
      */
     public static function sekolah(): array
     {
-        $logo = null;
-        $nama = Pengaturan::get('logo_sekolah');
-        if ($nama !== null && preg_match('/^logo_[a-f0-9]{32}\.(png|jpg)$/', $nama)) {
-            $file = storage_path('uploads/' . $nama);
-            if (is_file($file)) {
-                $mime = str_ends_with($nama, '.png') ? 'image/png' : 'image/jpeg';
-                $logo = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($file));
-            }
-        }
         return [
+            'instansi'   => self::baris(Pengaturan::get('kop_instansi')),
             'nama'       => Pengaturan::get('nama_sekolah') ?? '',
             'alamat'     => Pengaturan::get('alamat_sekolah') ?? '',
-            'logo'       => $logo,
+            'baris_alamat' => self::baris(Pengaturan::get('alamat_sekolah')),
+            'logo'       => self::logoDataUri(Pengaturan::get('logo_sekolah')),
+            'logo_pemda' => self::logoDataUri(Pengaturan::get('logo_pemda')),
             'kepsek'     => Pengaturan::get('kepala_sekolah_nama') ?? '',
             'kepsek_nip' => Pengaturan::get('kepala_sekolah_nip') ?? '',
         ];
+    }
+
+    /** @return list<string> */
+    private static function baris(?string $teks): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $teks) ?: []), static fn ($b) => $b !== ''));
+    }
+
+    private static function logoDataUri(?string $nama): ?string
+    {
+        if ($nama === null || !preg_match('/^logo_[a-f0-9]{32}\.(png|jpg)$/', $nama)) {
+            return null;
+        }
+        $file = storage_path('uploads/' . $nama);
+        if (!is_file($file)) {
+            return null;
+        }
+        $mime = str_ends_with($nama, '.png') ? 'image/png' : 'image/jpeg';
+        return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($file));
     }
 
     private static function folderTmp(): string
