@@ -55,6 +55,10 @@ $totalJam = array_sum(array_map(static fn ($m) => (int) $m['jam_per_minggu'], $m
                     <h2 class="h6 text-muted">Wali Kelas</h2>
                     <div class="fs-4 fw-semibold"><?= e($kelasWali['nama']) ?></div>
                     <div class="small text-muted">Tingkat <?= e(romawi((int) $kelasWali['tingkat'])) ?> &middot; <?= (int) $jumlahSiswaWali ?> siswa</div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <a href="<?= e(url('/kelas/' . (int) $kelasWali['id'] . '/kehadiran')) ?>" class="btn btn-sm btn-primary">Data Kehadiran</a>
+                        <a href="<?= e(url('/kelas/' . (int) $kelasWali['id'] . '/kehadiran/harian')) ?>" class="btn btn-sm btn-outline-primary">Isi Harian Hari Ini</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -79,6 +83,7 @@ $totalJam = array_sum(array_map(static fn ($m) => (int) $m['jam_per_minggu'], $m
                             </tbody>
                         </table>
                     </div>
+                    <a href="<?= e(url('/mengajar')) ?>" class="btn btn-sm btn-primary mt-3">Jadwal Hari Ini</a>
                 </div>
             </div>
         </div>
@@ -91,6 +96,7 @@ $totalJam = array_sum(array_map(static fn ($m) => (int) $m['jam_per_minggu'], $m
                     <h2 class="h6 text-muted">Sekretaris Kelas</h2>
                     <div class="fs-4 fw-semibold"><?= e($kelasSekretaris['nama']) ?></div>
                     <div class="small text-muted">Anda dapat mengisi kehadiran kelas ini untuk tanggal hari ini.</div>
+                    <a href="<?= e(url('/sekretaris')) ?>" class="btn btn-sm btn-primary mt-3">Isi Kehadiran Hari Ini</a>
                 </div>
             </div>
         </div>

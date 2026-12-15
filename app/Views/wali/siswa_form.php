@@ -1,0 +1,70 @@
+<?php
+/**
+ * Form ubah data siswa oleh Wali Kelas (nama, JK, NIS, NISN).
+ *
+ * @var array  $kelas
+ * @var array  $siswa
+ * @var ?array $akun
+ * @var string $title
+ */
+$errors = form_errors();
+$jk = old('jenis_kelamin', $siswa['jenis_kelamin']);
+$kembali = url('/kelas/' . (int) $kelas['id'] . '/siswa');
+?>
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <p class="small text-muted mb-1"><a href="<?= e($kembali) ?>">&larr; Siswa <?= e($kelas['nama']) ?></a></p>
+        <h1 class="h4 mb-3"><?= e($title) ?></h1>
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="post" action="<?= e(url('/kelas/' . (int) $kelas['id'] . '/siswa/' . (int) $siswa['id'])) ?>" novalidate data-form-wajib>
+                    <?= csrf_field() ?>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="nama" class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
+                            <input type="text" id="nama" name="nama" maxlength="100" required
+                                   class="form-control<?= invalid($errors, 'nama') ?>" value="<?= e(old('nama', $siswa['nama'])) ?>">
+                            <?= feedback($errors, 'nama') ?>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <span class="form-label d-block">Jenis Kelamin <span class="text-danger">*</span></span>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="jenis_kelamin" id="jkL" value="L" required<?= checked($jk === 'L') ?>>
+                                <label class="form-check-label" for="jkL">Laki-laki</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="jenis_kelamin" id="jkP" value="P" required<?= checked($jk === 'P') ?>>
+                                <label class="form-check-label" for="jkP">Perempuan</label>
+                            </div>
+                            <?= feedback($errors, 'jenis_kelamin') ?>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label for="nis" class="form-label">NIS</label>
+                            <input type="text" id="nis" name="nis" maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}"
+                                   class="form-control<?= invalid($errors, 'nis') ?>" value="<?= e(old('nis', $siswa['nis'] ?? '')) ?>">
+                            <div class="form-text">Boleh dikosongkan bila belum ada.</div>
+                            <?= feedback($errors, 'nis') ?>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label for="nisn" class="form-label">NISN <span class="text-danger">*</span></label>
+                            <input type="text" id="nisn" name="nisn" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" required
+                                   class="form-control<?= invalid($errors, 'nisn') ?>" value="<?= e(old('nisn', $siswa['nisn'])) ?>">
+                            <div class="form-text">10 digit angka.</div>
+                            <?= feedback($errors, 'nisn') ?>
+                        </div>
+                    </div>
+                    <?php if ($akun !== null): ?>
+                        <div class="alert alert-info small mt-3 mb-0">
+                            Siswa ini punya akun sekretaris (username <strong><?= e($akun['username']) ?></strong>).
+                            Username otomatis mengikuti NIS (atau NISN bila NIS kosong).
+                        </div>
+                    <?php endif; ?>
+                    <div class="d-flex gap-2 mt-3">
+                        <button class="btn btn-primary">Simpan</button>
+                        <a href="<?= e($kembali) ?>" class="btn btn-outline-secondary">Batal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

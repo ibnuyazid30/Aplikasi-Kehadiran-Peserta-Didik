@@ -46,10 +46,48 @@ final class Menu
                 ],
             ];
             $bagian[] = [
+                'judul' => 'Kehadiran',
+                'items' => [
+                    ['label' => 'Koreksi Kehadiran', 'url' => '/admin/koreksi', 'aktif' => '/admin/koreksi'],
+                ],
+            ];
+            $bagian[] = [
                 'judul' => 'Sistem',
                 'items' => [
                     ['label' => 'Pengaturan Sekolah', 'url' => '/admin/pengaturan', 'aktif' => '/admin/pengaturan'],
                     ['label' => 'Manajemen Akun', 'url' => '/admin/akun', 'aktif' => '/admin/akun'],
+                ],
+            ];
+        }
+
+        $kelasWali = Auth::hasRole('wali_kelas') ? Auth::kelasWali() : null;
+        if ($kelasWali !== null) {
+            $k = '/kelas/' . (int) $kelasWali['id'];
+            $bagian[] = [
+                'judul' => 'Wali Kelas ' . $kelasWali['nama'],
+                'items' => [
+                    ['label' => 'Data Kehadiran', 'url' => $k . '/kehadiran', 'aktif' => $k . '/kehadiran'],
+                    ['label' => 'Siswa', 'url' => $k . '/siswa', 'aktif' => $k . '/siswa'],
+                    ['label' => 'Sekretaris Kelas', 'url' => $k . '/sekretaris', 'aktif' => $k . '/sekretaris'],
+                ],
+            ];
+        }
+
+        if (Auth::hasRole('guru_mapel')) {
+            $bagian[] = [
+                'judul' => 'Guru Mapel',
+                'items' => [
+                    ['label' => 'Jadwal Hari Ini', 'url' => '/mengajar', 'aktif' => '/mengajar/jadwal'],
+                    ['label' => 'Riwayat Input', 'url' => '/mengajar/riwayat', 'aktif' => '/mengajar/riwayat'],
+                ],
+            ];
+        }
+
+        if (Auth::hasRole('sekretaris')) {
+            $bagian[] = [
+                'judul' => 'Sekretaris Kelas',
+                'items' => [
+                    ['label' => 'Kehadiran Hari Ini', 'url' => '/sekretaris', 'aktif' => '/sekretaris'],
                 ],
             ];
         }

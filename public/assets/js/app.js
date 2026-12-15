@@ -182,4 +182,23 @@
         perbarui();
     });
 
+    // Form kehadiran: keterangan hanya tampil untuk status selain H, penghitung tidak hadir,
+    // (tombol "Semua Hadir" dikirim sebagai semua_hadir=1 dan diproses di server).
+    document.querySelectorAll('form[data-form-kehadiran]').forEach(function (form) {
+        var penghitung = document.querySelector('[data-jumlah-tidak-hadir]');
+        function perbarui() {
+            var n = 0;
+            form.querySelectorAll('[data-baris-siswa]').forEach(function (baris) {
+                var pilih = baris.querySelector('input[type=radio]:checked');
+                var hadir = !pilih || pilih.value === 'H';
+                if (!hadir) { n++; }
+                var ket = baris.querySelector('[data-keterangan]');
+                if (ket) { ket.classList.toggle('d-none', hadir); }
+            });
+            if (penghitung) { penghitung.textContent = n; }
+        }
+        form.addEventListener('change', perbarui);
+        perbarui();
+    });
+
 })();
