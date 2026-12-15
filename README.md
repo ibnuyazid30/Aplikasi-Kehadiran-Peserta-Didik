@@ -1,0 +1,502 @@
+# Sistem Kehadiran Siswa
+
+Aplikasi web untuk mencatat dan merekap kehadiran siswa SMP/SMA/SMK: input harian oleh
+Wali Kelas, input per jam oleh Guru Mapel, bantuan input oleh Sekretaris Kelas, rekap dan
+cetak PDF, serta statistik keaktifan pengisian dan absensi untuk Admin.
+
+- PHP 8.3 native (pola MVC sederhana, tanpa framework besar), MySQL 8 / MariaDB 10.6+ lewat PDO
+- dompdf (PDF), phpdotenv (konfigurasi `.env`), Bootstrap 5, JavaScript vanilla, Chart.js lokal
+- Nginx + PHP-FPM (utama) atau Apache; document root **hanya** folder `public/`
+- Antarmuka Bahasa Indonesia, zona waktu bawaan Asia/Jakarta (bisa diubah di Pengaturan)
+
+Daftar isi:
+
+1. [Persyaratan](#1-persyaratan)
+2. [Struktur folder](#2-struktur-folder)
+3. [Instalasi di Ubuntu Server 24.04 LTS](#3-instalasi-di-ubuntu-server-2404-lts)
+4. [Data demo dan akun demo](#4-data-demo-dan-akun-demo)
+5. [Langkah pertama setelah instalasi](#5-langkah-pertama-setelah-instalasi)
+6. [Cara mengganti semester](#6-cara-mengganti-semester)
+7. [Cara melakukan kenaikan kelas](#7-cara-melakukan-kenaikan-kelas)
+8. [Alternatif: Apache](#8-alternatif-apache)
+9. [Pembaruan aplikasi, backup, dan perawatan](#9-pembaruan-aplikasi-backup-dan-perawatan)
+10. [Pemecahan masalah](#10-pemecahan-masalah)
+11. [Skenario uji manual](#11-skenario-uji-manual)
+
+---
+
+## 1. Persyaratan
+
+| Komponen | Versi / catatan |
+|---|---|
+| Sistem operasi | Ubuntu Server 24.04 LTS (panduan ini); distro lain dengan PHP 8.3 juga bisa |
+| PHP | 8.3 atau lebih baru, dengan ekstensi `pdo_mysql`, `mbstring`, `gd`, `xml`/`dom`, `zip`, `fileinfo` |
+| Database | MySQL 8.0.16+ atau MariaDB 10.6+ (dibutuhkan dukungan `CHECK`, trigger, dan CTE rekursif) |
+| Web server | Nginx + PHP-FPM (disarankan) atau Apache 2.4 + PHP-FPM |
+| Composer | 2.x |
+| HTTPS | Wajib di produksi (cookie sesi bertanda `Secure`); gratis lewat Let's Encrypt |
+
+Server kecil (1 vCPU, 1–2 GB RAM) cukup untuk satu sekolah.
+
+## 2. Struktur folder
+
+```
+app/            Controllers, Models, Middleware, Services, Views, Core (router, sesi, dll.)
+bin/            buat-admin.php (membuat akun Admin pertama / reset password Admin)
+config/         app.php, database.php, routes.php
+database/       schema.sql, seed.sql (data demo), contoh_csv/ (CSV uji berisi baris error)
+deploy/         nginx/, apache/, php/, cron/  (contoh konfigurasi server)
+docs/           SKENARIO_UJI.md (daftar skenario uji manual per peran)
+public/         index.php (front controller), assets/ (CSS, JS, Chart.js lokal), templates/ (template CSV)
+storage/        logs/, uploads/ (logo), imports/ (CSV sementara), cache/ (statistik, login, PDF)
+vendor/         dibuat oleh composer install
+.env.example    contoh konfigurasi lingkungan
+```
+
+Hanya `public/` yang boleh bisa diakses dari web. `.env`, `vendor/`, `storage/`, dan kode
+aplikasi berada di luar document root.
+
+## 3. Instalasi di Ubuntu Server 24.04 LTS
+
+Contoh di bawah memakai:
+
+- folder aplikasi `/var/www/kehadiran`
+- domain `absensi.sekolah.sch.id` (ganti dengan domain sekolah; domain harus sudah mengarah ke IP server)
+- database `kehadiran` dengan user `kehadiran`
+
+Semua perintah dijalankan sebagai pengguna dengan akses `sudo`.
+
+### 3.1 Pasang paket
+
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt install -y nginx mysql-server php8.3-fpm php8.3-cli php8.3-mysql php8.3-mbstring php8.3-gd php8.3-xml php8.3-zip composer unzip git certbot
+```
+
+Ingin memakai MariaDB? Ganti `mysql-server` dengan `mariadb-server` (Ubuntu 24.04 membawa
+MariaDB 10.11). Perintah lainnya sama.
+
+Pastikan versi PHP 8.3 dan ekstensinya aktif:
+
+```bash
+php -v
+```
+
+```bash
+php -m | grep -E 'pdo_mysql|mbstring|gd|dom|zip|fileinfo'
+```
+
+### 3.2 Amankan dan siapkan database
+
+```bash
+sudo mysql_secure_installation
+```
+
+Buat database dan user aplikasi. User aplikasi cukup diberi hak baca/tulis data (tanpa hak
+mengubah struktur):
+
+```bash
+sudo mysql
+```
+
+```sql
+CREATE DATABASE kehadiran CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'kehadiran'@'localhost' IDENTIFIED BY 'GANTI_DENGAN_PASSWORD_KUAT';
+GRANT SELECT, INSERT, UPDATE, DELETE ON kehadiran.* TO 'kehadiran'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+```
+
+### 3.3 Ambil kode aplikasi
+
+Salin kode ke `/var/www/kehadiran`, misalnya dengan git:
+
+```bash
+sudo git clone https://github.com/ibnuyazid30/Aplikasi-Kehadiran-Peserta-Didik.git /var/www/kehadiran
+```
+
+(atau unggah arsip kode lalu ekstrak ke folder yang sama).
+
+Pasang dependensi PHP (tanpa paket pengembangan):
+
+```bash
+cd /var/www/kehadiran && sudo composer install --no-dev --optimize-autoloader --no-interaction
+```
+
+### 3.4 Import struktur database
+
+Struktur (tabel, trigger) diimport dengan akun root MySQL, karena pembuatan trigger butuh hak
+lebih tinggi daripada hak user aplikasi:
+
+```bash
+sudo mysql kehadiran < /var/www/kehadiran/database/schema.sql
+```
+
+Untuk server uji/pelatihan, data demo bisa dimuat **langsung setelah** `schema.sql`, sebelum
+akun Admin dibuat (lihat [bagian 4](#4-data-demo-dan-akun-demo)). Jangan memuat `seed.sql` di
+server produksi.
+
+> `schema.sql` menghapus lalu membuat ulang semua tabel. Jangan menjalankannya lagi pada
+> database yang sudah berisi data sekolah.
+
+### 3.5 Konfigurasi `.env`
+
+```bash
+cd /var/www/kehadiran && sudo cp .env.example .env && sudo nano .env
+```
+
+Isi minimal:
+
+```ini
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://absensi.sekolah.sch.id
+
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=kehadiran
+DB_USERNAME=kehadiran
+DB_PASSWORD="GANTI_DENGAN_PASSWORD_KUAT"
+
+# Selama HTTPS belum aktif (langkah 3.8) isi false, setelah itu WAJIB true.
+SESSION_SECURE_COOKIE=false
+```
+
+`APP_DEBUG=false` membuat error tidak tampil di layar. Error dicatat ke
+`storage/logs/app-YYYY-MM-DD.log` dan `storage/logs/php-error.log`.
+
+### 3.6 Hak akses folder
+
+Kode hanya bisa dibaca oleh web server (`www-data`). Hanya `storage/` yang bisa ditulis.
+
+```bash
+sudo chown -R root:www-data /var/www/kehadiran
+```
+
+```bash
+sudo find /var/www/kehadiran -type d -exec chmod 750 {} + && sudo find /var/www/kehadiran -type f -exec chmod 640 {} +
+```
+
+```bash
+sudo chown -R www-data:www-data /var/www/kehadiran/storage && sudo find /var/www/kehadiran/storage -type d -exec chmod 770 {} +
+```
+
+```bash
+sudo chmod 640 /var/www/kehadiran/.env
+```
+
+### 3.7 PHP-FPM dan Nginx
+
+Pengaturan PHP (batas upload 4 MB, kiriman 20 MB untuk PDF statistik bergrafik, memori dompdf,
+error tidak tampil di layar):
+
+```bash
+sudo cp /var/www/kehadiran/deploy/php/99-kehadiran.ini /etc/php/8.3/fpm/conf.d/
+```
+
+```bash
+sudo systemctl restart php8.3-fpm
+```
+
+Nginx memakai dua file: `snippets/kehadiran-app.conf` (root ke `public/`, `try_files` ke
+`index.php`, `fastcgi_pass` ke socket PHP-FPM, blokir file tersembunyi/`.env`/`vendor`/
+`storage`, `client_max_body_size`, gzip, header keamanan) dan server block. Sebelum sertifikat
+HTTPS ada, pakai server block **HTTP sementara**:
+
+```bash
+sudo cp /var/www/kehadiran/deploy/nginx/kehadiran-app.conf /etc/nginx/snippets/
+```
+
+```bash
+sudo cp /var/www/kehadiran/deploy/nginx/kehadiran-http.conf /etc/nginx/sites-available/kehadiran.conf
+```
+
+Ganti `absensi.sekolah.sch.id` di file itu dengan domain sekolah:
+
+```bash
+sudo nano /etc/nginx/sites-available/kehadiran.conf
+```
+
+Aktifkan situs, nonaktifkan situs bawaan, lalu uji dan muat ulang:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/kehadiran.conf /etc/nginx/sites-enabled/ && sudo rm -f /etc/nginx/sites-enabled/default
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Bila firewall `ufw` aktif:
+
+```bash
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+```
+
+Sampai di sini aplikasi sudah bisa dibuka di `http://absensi.sekolah.sch.id`.
+
+### 3.8 HTTPS dengan Let's Encrypt (certbot)
+
+Buat sertifikat dengan metode webroot (Nginx tetap berjalan). `--deploy-hook` memuat ulang
+Nginx setiap kali sertifikat diperpanjang:
+
+```bash
+sudo certbot certonly --webroot -w /var/www/kehadiran/public -d absensi.sekolah.sch.id --deploy-hook "systemctl reload nginx"
+```
+
+Ganti server block sementara dengan server block HTTPS (HTTP otomatis dialihkan ke HTTPS),
+lalu sesuaikan domainnya:
+
+```bash
+sudo cp /var/www/kehadiran/deploy/nginx/kehadiran.conf /etc/nginx/sites-available/kehadiran.conf && sudo nano /etc/nginx/sites-available/kehadiran.conf
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Aktifkan cookie aman: ubah `SESSION_SECURE_COOKIE=true` di `.env`.
+
+```bash
+sudo nano /var/www/kehadiran/.env
+```
+
+Perpanjangan otomatis sudah dijadwalkan oleh paket certbot (`certbot.timer`). Uji dengan:
+
+```bash
+sudo certbot renew --dry-run
+```
+
+Setelah HTTPS berjalan stabil, HSTS bisa diaktifkan dengan menghapus tanda `#` pada baris
+`Strict-Transport-Security` di `kehadiran.conf`.
+
+Catatan: server block memakai `listen 443 ssl http2;` (format Nginx 1.24 di Ubuntu 24.04). Pada
+Nginx 1.25.1 ke atas, Nginx menyarankan format baru `listen 443 ssl;` ditambah `http2 on;`.
+
+### 3.9 Membuat akun Admin pertama
+
+Username Admin ditentukan saat instalasi. Jalankan skrip berikut sebagai `www-data`, lalu
+isi username dan password (minimal 8 karakter, tidak tampil saat diketik):
+
+```bash
+cd /var/www/kehadiran && sudo -u www-data php bin/buat-admin.php
+```
+
+Skrip yang sama dipakai untuk me-reset password Admin yang lupa: masukkan username Admin yang
+sudah ada lalu jawab `y`. Penguncian login yang sedang berlaku ikut dibuka.
+
+### 3.10 Pembersihan berkala (cron)
+
+Menghapus log yang lebih tua dari 90 hari dan file sementara (sisa CSV import, penguncian
+login, gambar grafik PDF) yang lebih tua dari 1 hari:
+
+```bash
+sudo cp /var/www/kehadiran/deploy/cron/kehadiran /etc/cron.d/kehadiran && sudo chmod 644 /etc/cron.d/kehadiran
+```
+
+Buka `https://absensi.sekolah.sch.id`, login sebagai Admin, lalu lanjut ke
+[bagian 5](#5-langkah-pertama-setelah-instalasi).
+
+## 4. Data demo dan akun demo
+
+Untuk server uji atau pelatihan. **Jangan dipakai di produksi**: `seed.sql` mengisi akun
+dengan password yang diketahui umum.
+
+```bash
+sudo mysql kehadiran < /var/www/kehadiran/database/schema.sql && sudo mysql kehadiran < /var/www/kehadiran/database/seed.sql
+```
+
+`seed.sql` harus dimuat pada database yang baru saja diisi `schema.sql`. Bila akun Admin sudah
+dibuat lebih dulu, seed gagal karena id akun bentrok. Seed sudah berisi akun `admin`, jadi
+`bin/buat-admin.php` tidak perlu dijalankan.
+
+Isi data demo:
+
+- Semester **2025/2026 Genap** (Arsip, 5 Jan–19 Jun 2026): kelas X-1 dan X-2.
+- Semester **2026/2027 Ganjil** (Aktif, 13 Jul–19 Des 2026): kelas X-1, XI-1, XI-2.
+- 4 guru, 6 mapel, 26 siswa (5 tanpa NIS, 1 pindah, 1 keluar), jam pelajaran Senin–Kamis 8 jam
+  dan Jumat 6 jam, jadwal, hari libur.
+- Data kehadiran dibangkitkan dari tanggal mulai semester sampai **hari saat seed dimuat**,
+  dengan profil kelas XI-1 rajin (100%), X-1 cukup (±80%), XI-2 kurang (±50%).
+
+| Peran | Username | Password | Catatan |
+|---|---|---|---|
+| Admin | `admin` | `admin123` | |
+| Guru: Wali X-1, mengajar Matematika & Fisika | `budisantoso` | `demo123` | |
+| Guru: Wali XI-1, mengajar Bahasa Indonesia | `sitirahmawati` | `demo123` | Juga wali X-1 di semester arsip |
+| Guru: Wali XI-2, mengajar Bahasa Inggris & Sejarah Indonesia | `agusprasetyo` | `demo123` | |
+| Guru: mengajar Biologi, bukan wali kelas | `dewilestari` | `guru123` | Baru di-reset → dipaksa ganti password |
+| Sekretaris X-1: Bella (tanpa NIS) | `0101234502` | `demo123` | Username = NISN |
+| Sekretaris XI-1: Anisa, Intan | `25260002`, `25260006` | `demo123` | |
+| Sekretaris XI-2: Yoga | `25260016` | `demo123` | |
+| Sekretaris XI-2: Oktavia | `25260011` | `siswa123` | Akun baru → dipaksa ganti password |
+| Sekretaris lama X-2 (semester arsip): Sinta | `25260014` | `demo123` | Nonaktif (sudah diganti), tidak bisa login |
+
+Password default di Pengaturan demo: guru `guru123`, sekretaris `siswa123`.
+
+Beberapa uji (input Sekretaris "hanya hari ini", jadwal hari ini Guru Mapel) hanya bisa
+dicoba pada hari sekolah di dalam rentang semester aktif demo (13 Jul–19 Des 2026). Bila server
+uji dipasang setelah itu, Admin dapat menggeser tanggal selesai semester aktif di menu
+**Semester & Kenaikan → Ubah**, atau membuka semester baru seperti di bagian 6.
+
+## 5. Langkah pertama setelah instalasi
+
+Urutan yang disarankan di server baru (login sebagai Admin):
+
+1. **Pengaturan Sekolah**: nama, alamat, logo (PNG/JPG maks. 1 MB), nama dan NIP Kepala
+   Sekolah, **Password Default Guru** dan **Password Default Sekretaris** (wajib diisi sebelum
+   membuat akun guru/sekretaris), batas hari edit guru, ambang label keaktifan.
+2. **Mata Pelajaran**: tambah manual atau import CSV (menu **Import CSV**, unduh template dulu).
+3. **Guru**: tambah manual atau import CSV. Akun login dibuat otomatis dengan Password Default
+   Guru dan wajib ganti password saat login pertama. Bagikan daftar akun lewat
+   **Cetak PDF → Daftar Akun**.
+4. **Semester & Kenaikan → + Buka Semester Baru**: isi tahun ajaran, semester, tanggal mulai
+   dan selesai. Ikuti wizard: tambah kelas (nama, tingkat, wali kelas), atur **Jam Pelajaran**
+   dan **Jadwal Pelajaran**, import/tambah siswa ke kelasnya, lalu **Aktifkan Semester**.
+5. **Hari Libur**: masukkan tanggal libur nasional/sekolah (input kehadiran diblokir dan
+   tanggal itu tidak dihitung sebagai sesi yang seharusnya diisi).
+6. Wali Kelas login, buka **Sekretaris Kelas**, pilih 1–2 siswa lalu **Generate Akun**.
+
+## 6. Cara mengganti semester
+
+Data semester lama tidak dihapus. Begitu semester baru diaktifkan, semester lama otomatis
+menjadi **Arsip** (hanya baca): rekap, statistik, dan PDF-nya tetap bisa dibuka lewat pemilih
+semester.
+
+1. Buka **Semester & Kenaikan → + Buka Semester Baru**. Isi tahun ajaran (mis. `2026/2027`),
+   semester (Ganjil/Genap), tanggal mulai, dan tanggal selesai. Semester dibuat berstatus
+   **Draft**, dan wizard terbuka.
+2. **Salin dari Semester Sebelumnya → Pilih Data yang Disalin**: centang yang ingin disalin
+   (kelas + wali kelas, anggota kelas, sekretaris, jam pelajaran, jadwal).
+   - Ganjil → Genap (tahun ajaran sama): semua opsi tercentang secara default. Biasanya cukup
+     disalin semua, lalu langsung ke langkah 6.
+   - Genap → Ganjil (ganti tahun ajaran): kelas, anggota kelas, sekretaris, dan jadwal tidak
+     tercentang, karena siswa naik kelas. Jam pelajaran boleh disalin.
+3. **Kelas Semester Baru**: tambah kelas satu per satu (**+ Tambah Kelas**). Sistem tidak
+   mengisi nama atau tingkat kelas secara otomatis. Atur juga **Jam Pelajaran** dan **Jadwal**.
+4. **Kenaikan Kelas** (hanya saat ganti tahun ajaran): lihat [bagian 7](#7-cara-melakukan-kenaikan-kelas).
+5. **Guru & Siswa Baru**: tambah guru/siswa baru secara manual atau import CSV, dan tempatkan
+   siswa baru di kelasnya (tombol **Siswa Tanpa Kelas** membantu menemukan yang belum punya kelas).
+6. **Aktifkan Semester**. Tombol hanya bisa ditekan bila syarat terpenuhi (ada kelas, dan saat
+   ganti tahun ajaran kenaikan kelas sudah diproses tanpa siswa aktif yang belum punya tujuan).
+   Setelah dikonfirmasi, semester lama menjadi Arsip.
+
+Semester Draft yang belum diaktifkan bisa dilanjutkan kapan saja lewat tombol
+**Lanjutkan Wizard** di daftar semester.
+
+## 7. Cara melakukan kenaikan kelas
+
+Dilakukan di wizard semester baru (ganti tahun ajaran), langkah **Kenaikan Kelas**, setelah
+kelas-kelas semester baru dibuat.
+
+1. Klik **Atur Kenaikan Kelas**. Tabel menampilkan setiap kelas lama, jumlah siswanya, dan
+   dropdown **Kelas Tujuan**. Semua dropdown **kosong** ("-- Pilih Kelas Tujuan --"); sistem
+   tidak menebak tujuan dari nama kelas. Pilih kelas tujuan atau **Lulus** untuk setiap kelas
+   lama. Kelas tujuan yang belum ada bisa dibuat dengan **+ Tambah Kelas Baru** tanpa keluar
+   dari halaman ini.
+2. Untuk siswa yang tujuannya berbeda dari kelasnya (tinggal kelas, pindah, keluar, atau
+   dipisah ke kelas lain), klik **Atur per Siswa** pada kelas lama itu. Pilihan per siswa:
+   kelas di semester baru, **Tinggal Kelas** (kelas dengan tingkat yang sama), **Lulus**,
+   **Pindah**, atau **Keluar**. Pilihan per siswa selalu mengalahkan pilihan per kelas.
+3. Simpan. Progres tersimpan sebagai **draft**, jadi bisa ditinggal (bahkan logout) lalu
+   dilanjutkan nanti. Penghitung **"X siswa belum memiliki tujuan"** menunjukkan sisa
+   pekerjaan.
+4. Klik **Ringkasan & Proses**: periksa jumlah siswa per kelas tujuan, lulus, tinggal kelas,
+   dan pindah/keluar, lalu konfirmasi **Proses**. Sistem membuat data anggota kelas di
+   semester baru, mengubah status siswa yang lulus/pindah/keluar, dan menghitung ulang nomor
+   absen dalam satu transaksi, serta mencatatnya di audit log.
+5. Bila draft diubah setelah diproses, proses ulang dari halaman ringkasan. Semester baru baru
+   bisa diaktifkan bila hasil proses terbaru tidak menyisakan siswa aktif tanpa tujuan.
+
+## 8. Alternatif: Apache
+
+Bila server memakai Apache 2.4, gunakan `deploy/apache/kehadiran.conf` (VirtualHost HTTP → HTTPS,
+document root `public/`, PHP lewat PHP-FPM) dan `public/.htaccess` (mod_rewrite ke `index.php`,
+blokir file tersembunyi dan file konfigurasi, header keamanan, gzip, cache aset).
+
+```bash
+sudo apt install -y apache2
+```
+
+```bash
+sudo a2enmod rewrite headers deflate expires ssl proxy_fcgi setenvif && sudo a2dissite 000-default
+```
+
+```bash
+sudo cp /var/www/kehadiran/deploy/apache/kehadiran.conf /etc/apache2/sites-available/ && sudo nano /etc/apache2/sites-available/kehadiran.conf
+```
+
+Sebelum sertifikat ada, buat sertifikat dulu dengan certbot webroot (seperti 3.8, dengan
+`--deploy-hook "systemctl reload apache2"`) saat hanya blok `:80` yang aktif, atau sementara
+hapus blok `<IfModule mod_ssl.c>` dari file. Lalu:
+
+```bash
+sudo a2ensite kehadiran && sudo apache2ctl configtest && sudo systemctl reload apache2
+```
+
+Sembunyikan versi Apache dari header `Server`: ubah `ServerTokens Prod` dan
+`ServerSignature Off` di `/etc/apache2/conf-available/security.conf`, lalu muat ulang Apache.
+
+Di hosting yang tidak memberi akses ke VirtualHost, arahkan document root (domain/subdomain)
+ke folder `public/`. File `.htaccess` di folder induk menolak semua akses sebagai pengaman bila
+document root salah diarahkan ke folder aplikasi.
+
+## 9. Pembaruan aplikasi, backup, dan perawatan
+
+**Pembaruan kode** (backup dulu, lihat di bawah):
+
+```bash
+cd /var/www/kehadiran && sudo git pull && sudo composer install --no-dev --optimize-autoloader --no-interaction
+```
+
+```bash
+sudo chown -R root:www-data /var/www/kehadiran && sudo chown -R www-data:www-data /var/www/kehadiran/storage && sudo systemctl reload php8.3-fpm
+```
+
+**Backup database** (setiap hari disarankan; simpan salinannya di luar server):
+
+```bash
+sudo mysqldump --single-transaction --triggers --routines kehadiran | gzip > ~/kehadiran-$(date +%F).sql.gz
+```
+
+Selain database, backup juga `/var/www/kehadiran/.env` dan `/var/www/kehadiran/storage/uploads/`
+(logo sekolah).
+
+**Pemulihan**:
+
+```bash
+gunzip -c ~/kehadiran-TANGGAL.sql.gz | sudo mysql kehadiran
+```
+
+**Log**: error aplikasi di `storage/logs/app-YYYY-MM-DD.log`, error PHP di
+`storage/logs/php-error.log`, akses dan error web server di
+`/var/log/nginx/kehadiran.*.log`. Cron di 3.10 menghapus log yang lebih tua dari 90 hari.
+
+**Cache statistik** disimpan di `storage/cache/` paling lama 10 menit dan otomatis dihapus
+setiap ada input kehadiran. Perubahan lain (jadwal, hari libur, pengaturan ambang) terlihat di
+Statistik paling lambat 10 menit kemudian.
+
+## 10. Pemecahan masalah
+
+| Gejala | Penyebab dan solusi |
+|---|---|
+| Login selalu gagal dengan "419 Sesi Kedaluwarsa" | Situs dibuka lewat `http://` padahal `SESSION_SECURE_COOKIE=true`, sehingga browser tidak mengirim cookie sesi. Pakai HTTPS, atau isi `false` hanya selama uji tanpa HTTPS. |
+| "Kesalahan Server" (500) | Lihat `storage/logs/app-*.log`. Penyebab umum: `DB_*` di `.env` salah, atau `storage/` tidak bisa ditulis `www-data` (ulangi 3.6). |
+| Halaman putih / 502 Bad Gateway | PHP-FPM tidak berjalan atau socket berbeda. Cek `systemctl status php8.3-fpm` dan `fastcgi_pass` di `kehadiran-app.conf`. |
+| "Folder vendor/ belum ada" / error autoload | Jalankan `composer install --no-dev` (3.3). |
+| 413 Request Entity Too Large | File melebihi batas Nginx/Apache (20 MB). CSV maksimal 2 MB, logo 1 MB. |
+| Akun terkunci 15 menit | 5 kali salah password dari perangkat yang sama. Tunggu 15 menit (bila lupa password, minta Admin atau Wali Kelas me-reset ke password default). Admin yang terkunci: jalankan `bin/buat-admin.php` (3.9), yang juga membuka semua penguncian. |
+| Admin lupa password | Jalankan `bin/buat-admin.php` dengan username Admin yang ada, jawab `y`. |
+| Tidak bisa membuat akun guru/sekretaris | Password Default Guru/Sekretaris belum diatur di **Pengaturan Sekolah**. |
+| Jam di aplikasi tidak sesuai | Atur zona waktu di **Pengaturan Sekolah** (WIB Asia/Jakarta, WITA Asia/Makassar, WIT Asia/Jayapura). |
+| Import `schema.sql` gagal pada trigger | Import dengan akun root MySQL (`sudo mysql ...`), bukan user aplikasi. |
+
+## 11. Skenario uji manual
+
+Daftar skenario uji per peran (Admin, Wali Kelas, Guru Mapel, Sekretaris, keamanan), termasuk
+seluruh uji wajib spesifikasi, ada di [`docs/SKENARIO_UJI.md`](docs/SKENARIO_UJI.md). Skenario
+memakai data dan akun demo dari [bagian 4](#4-data-demo-dan-akun-demo). File CSV uji (berisi
+baris valid dan baris error) ada di `database/contoh_csv/`.
