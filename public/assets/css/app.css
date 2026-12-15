@@ -61,3 +61,10 @@ table.matriks .st-d { color: #495057; }
 table .c { text-align: center; }
 table .r { text-align: right; }
 table .b { font-weight: 600; }
+
+/* Statistik */
+.grafik-wadah { position: relative; width: 100%; }
+th.th-urut { cursor: pointer; user-select: none; white-space: nowrap; }
+th.th-urut::after { content: " \2195"; color: #adb5bd; font-weight: normal; }
+th.th-urut[aria-sort="ascending"]::after { content: " \2191"; color: inherit; }
+th.th-urut[aria-sort="descending"]::after { content: " \2193"; color: inherit; }
