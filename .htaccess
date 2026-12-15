@@ -1,0 +1,3 @@
+# Pengaman: folder aplikasi ini TIDAK boleh menjadi DocumentRoot.
+# DocumentRoot yang benar adalah folder public/ (lihat README).
+Require all denied

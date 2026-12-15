@@ -1,0 +1,10 @@
+/vendor/
+/.env
+/storage/logs/*
+/storage/uploads/*
+/storage/imports/*
+/storage/cache/*
+!/storage/*/.gitkeep
+.DS_Store
+.idea/
+.vscode/

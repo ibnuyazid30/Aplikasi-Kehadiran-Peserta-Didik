@@ -1,0 +1,47 @@
+# =====================================================================
+# Sistem Kehadiran Siswa - Apache (alternatif Nginx)
+# Membutuhkan: mod_rewrite, mod_headers; disarankan mod_deflate, mod_expires.
+# DocumentRoot HARUS folder public/ dan VirtualHost memberi AllowOverride All.
+# =====================================================================
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # File/folder tersembunyi (.env, .git, .htaccess) ditolak, kecuali validasi certbot.
+    RewriteRule (^|/)\.(?!well-known/acme-challenge/) - [R=404,L]
+
+    # Berkas konfigurasi, dump, dan log.
+    RewriteRule \.(env|sql|log|ini|sh|bak|swp|lock|dist|json|md|yml|yaml)$ - [R=404,NC,L]
+
+    # Hanya index.php yang boleh dijalankan langsung.
+    RewriteCond %{REQUEST_URI} !^/index\.php$
+    RewriteRule \.php$ - [R=404,NC,L]
+
+    # File statis yang ada dilayani langsung, selain itu ke front controller.
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/csv text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+
+# Aset statis: asset() menambahkan ?v=<waktu ubah>, jadi aman di-cache lama.
+<IfModule mod_expires.c>
+    <If "%{REQUEST_URI} =~ m#^/assets/#">
+        ExpiresActive On
+        ExpiresDefault "access plus 30 days"
+    </If>
+</IfModule>
