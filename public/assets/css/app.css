@@ -1,0 +1,48 @@
+/* Sistem Kehadiran Siswa - gaya tambahan di atas Bootstrap 5 */
+
+.navbar-brand {
+    max-width: 60vw;
+}
+
+@media (min-width: 992px) {
+    .sidebar-wrapper {
+        min-height: calc(100vh - 56px);
+    }
+    .sidebar-wrapper .offcanvas-lg {
+        position: sticky;
+        top: 56px;
+    }
+}
+
+.sidebar-heading {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+    padding: .9rem 1rem .25rem;
+}
+
+.sidebar-wrapper .nav-link {
+    color: var(--bs-body-color);
+    padding: .45rem 1rem;
+    border-left: 3px solid transparent;
+}
+
+.sidebar-wrapper .nav-link:hover {
+    background-color: var(--bs-tertiary-bg);
+}
+
+.sidebar-wrapper .nav-link.active {
+    color: var(--bs-primary);
+    font-weight: 600;
+    border-left-color: var(--bs-primary);
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+/* Tombol yang lebih mudah disentuh di HP */
+@media (max-width: 575.98px) {
+    .btn {
+        min-height: 2.5rem;
+    }
+}
