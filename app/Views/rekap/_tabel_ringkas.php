@@ -6,7 +6,7 @@
  * @var bool  $pdf
  */
 $t = $data['total'];
-$tbl = $pdf ? 'tabel' : 'table table-sm table-bordered table-hover align-middle mb-0 small';
+$tbl = $pdf ? 'tabel ringkas' : 'table table-sm table-bordered table-hover align-middle mb-0 small';
 $nonaktif = static fn (array $s): string => $s['status'] !== 'aktif' ? ' <span class="' . ($pdf ? 'tanda' : 'badge text-bg-secondary') . '">' . e(label_status_siswa($s['status'])) . '</span>' : '';
 ?>
 <table class="<?= $tbl ?>">

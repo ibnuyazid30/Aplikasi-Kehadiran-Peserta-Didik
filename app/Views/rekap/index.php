@@ -136,7 +136,7 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
             &middot; <?= (int) $data['jam_terisi'] ?> sesi jam pelajaran terisi
         <?php endif; ?>
     </div>
-    <?= View::partial('rekap/_cetak', ['path' => '/rekap/pdf', 'query' => $dasar + ['jenis' => $jenis] + $periodeQuery, 'kertas' => $kertas]) ?>
+    <?= View::partial('rekap/_cetak', ['path' => '/rekap/pdf', 'query' => $dasar + ['jenis' => $jenis] + $periodeQuery, 'kertas' => $kertas, 'orientasi' => $orientasi]) ?>
 </div>
 
 <?php if ($jenis === 'ringkas' && $data['hari_efektif'] > 0 && $data['hari_terisi'] / $data['hari_efektif'] < 0.7): ?>

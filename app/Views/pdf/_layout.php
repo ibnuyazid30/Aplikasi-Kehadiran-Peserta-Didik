@@ -65,9 +65,16 @@
     .ttd .ruang { height: 52px; }
     .ttd .nm { font-weight: bold; text-decoration: underline; }
     h2 { font-size: 10px; margin: 12px 0 4px; }
+    /* Tabel lebar (matriks bulanan, mingguan, ringkas) dicetak portrait: huruf & sel diperkecil
+       agar tetap muat selebar kertas. */
+    body.portrait table.bulanan th, body.portrait table.bulanan td,
+    body.portrait table.mingguan th, body.portrait table.mingguan td { font-size: 5.5px; padding: 1px 0.5px; }
+    body.portrait table.bulanan td.nama, body.portrait table.mingguan td.nama { font-size: 6px; white-space: normal; }
+    body.portrait table.bulanan th.hari, body.portrait table.mingguan th.mapel { font-size: 4.5px; }
+    body.portrait table.ringkas th, body.portrait table.ringkas td { font-size: 7px; padding: 2px 1.5px; }
 </style>
 </head>
-<body>
+<body class="<?= e($orientasi ?? 'portrait') ?>">
 <table class="kop">
     <tr>
         <?php /* Kolom logo selalu ada (walau kosong) agar teks tetap di tengah. */ ?>

@@ -48,7 +48,7 @@ final class CetakController extends Controller
               GROUP BY g.id, g.nama, g.nip, u.username
               ORDER BY g.nama"
         );
-        return PdfService::unduh('pdf/daftar_guru', ['judul' => 'DAFTAR GURU', 'guru' => $guru], 'daftar_guru.pdf', PdfService::kertas($request->string('kertas')));
+        return PdfService::unduh('pdf/daftar_guru', ['judul' => 'DAFTAR GURU', 'guru' => $guru], 'daftar_guru.pdf', PdfService::kertas($request->string('kertas')), PdfService::orientasi($request->string('orientasi')));
     }
 
     public function siswa(Request $request): Response
@@ -61,7 +61,7 @@ final class CetakController extends Controller
             'semester' => $semester,
             'siswa'    => RekapService::anggota((int) $kelas['id']),
             'ttdKiri'  => ['jabatan' => 'Wali Kelas', 'nama' => $kelas['wali_nama'] ?? '', 'nip' => $kelas['wali_nip'] ?? null],
-        ], 'daftar_siswa_' . $kelas['nama'] . '.pdf', PdfService::kertas($request->string('kertas')));
+        ], 'daftar_siswa_' . $kelas['nama'] . '.pdf', PdfService::kertas($request->string('kertas')), PdfService::orientasi($request->string('orientasi')));
     }
 
     /**
@@ -114,7 +114,7 @@ final class CetakController extends Controller
             'judul'    => $judul,
             'akun'     => $akun,
             'semester' => $semester,
-        ], 'daftar_akun_' . $jenis . ($kelas !== null ? '_' . $kelas['nama'] : '') . '.pdf', PdfService::kertas($request->string('kertas')));
+        ], 'daftar_akun_' . $jenis . ($kelas !== null ? '_' . $kelas['nama'] : '') . '.pdf', PdfService::kertas($request->string('kertas')), PdfService::orientasi($request->string('orientasi')));
     }
 
     private function semester(Request $request, array $list): ?array

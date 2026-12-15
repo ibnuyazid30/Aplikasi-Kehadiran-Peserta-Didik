@@ -22,9 +22,19 @@ final class PdfService
     /** Ukuran F4 dalam point (1 mm = 72/25.4 pt). */
     private const F4 = [0.0, 0.0, 609.45, 935.43];
 
+    public const ORIENTASI = ['portrait' => 'Portrait', 'landscape' => 'Landscape'];
+
     public static function kertas(?string $nilai): string
     {
         return isset(self::KERTAS[$nilai ?? '']) ? (string) $nilai : 'A4';
+    }
+
+    /**
+     * Orientasi yang dipilih pengguna; nilai lain/kosong memakai orientasi bawaan cetakan itu.
+     */
+    public static function orientasi(?string $nilai, string $bawaan = 'portrait'): string
+    {
+        return isset(self::ORIENTASI[$nilai ?? '']) ? (string) $nilai : $bawaan;
     }
 
     /**
@@ -36,6 +46,7 @@ final class PdfService
     {
         $data['sekolah'] = self::sekolah();
         $data['tanggalCetak'] = tanggal_indo(today());
+        $data['orientasi'] = $orientasi === 'landscape' ? 'landscape' : 'portrait';
         $html = View::render($template, $data, 'pdf/_layout');
         return Response::inline(self::render($html, $kertas, $orientasi), $namaFile, 'application/pdf');
     }

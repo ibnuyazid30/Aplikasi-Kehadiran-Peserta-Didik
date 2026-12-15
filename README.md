@@ -471,6 +471,9 @@ tersimpan sebelum tombol Simpan ditekan.
 keterangan; bawaannya hanya siswa yang tidak hadir), **Rekap Mingguan** (Senin s.d. Jumat/Sabtu,
 tiap hari dirinci per jam + status harian, total jam S/I/A/D/C dan hari tidak hadir),
 **Rekap Bulanan (Matriks)**, dan **Cabut Terbanyak**; semuanya bisa dicetak PDF A4/F4.
+Setiap tombol cetak PDF (rekap, rekap per mapel, cetak daftar, laporan statistik) punya pilihan
+**Orientasi** Portrait/Landscape; bawaannya landscape untuk Rekap Ringkas, Mingguan, dan Matriks
+(tabel lebar dikecilkan agar muat bila dicetak portrait) dan portrait untuk yang lain.
 
 ## 6. Cara mengganti semester
 

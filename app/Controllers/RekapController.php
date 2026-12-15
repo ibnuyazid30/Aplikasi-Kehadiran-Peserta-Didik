@@ -33,6 +33,15 @@ final class RekapController extends Controller
         'cabut'   => 'Cabut Terbanyak',
     ];
 
+    /** Orientasi PDF bawaan per jenis rekap (bisa diganti pengguna). */
+    private const ORIENTASI_BAWAAN = [
+        'ringkas'  => 'landscape',
+        'harian'   => 'portrait',
+        'mingguan' => 'landscape',
+        'matriks'  => 'landscape',
+        'cabut'    => 'portrait',
+    ];
+
     // -----------------------------------------------------------------
     // Rekap kelas (ringkas, matriks, cabut)
     // -----------------------------------------------------------------
@@ -55,7 +64,6 @@ final class RekapController extends Controller
         }
         $data = $this->dataKelas($f);
         $kelas = $f['kelas'];
-        $orientasi = in_array($f['jenis'], ['cabut', 'harian'], true) ? 'portrait' : 'landscape';
         $judul = match ($f['jenis']) {
             'ringkas'  => 'REKAP KEHADIRAN SISWA',
             'harian'   => 'REKAP KEHADIRAN HARIAN',
@@ -75,7 +83,7 @@ final class RekapController extends Controller
             'periode'   => $periode,
             'data'      => $data,
             'ttdKiri'   => ['jabatan' => 'Wali Kelas', 'nama' => $kelas['wali_nama'] ?? '', 'nip' => $kelas['wali_nip'] ?? null],
-        ], $nama, $f['kertas'], $orientasi);
+        ], $nama, $f['kertas'], $f['orientasi']);
     }
 
     // -----------------------------------------------------------------
@@ -109,7 +117,7 @@ final class RekapController extends Controller
             'periode' => tanggal_indo($f['dari']) . ' s.d. ' . tanggal_indo($f['sampai']),
             'data'    => $data,
             'ttdKiri' => ['jabatan' => 'Guru Mata Pelajaran', 'nama' => $guru['nama'], 'nip' => $guru['nip']],
-        ], $nama, $f['kertas'], 'portrait');
+        ], $nama, $f['kertas'], $f['orientasi']);
     }
 
     // -----------------------------------------------------------------
@@ -176,6 +184,7 @@ final class RekapController extends Controller
             'minggu'       => $minggu,
             'semua'        => $request->string('semua') === '1',
             'kertas'       => PdfService::kertas($request->string('kertas')),
+            'orientasi'    => PdfService::orientasi($request->string('orientasi'), self::ORIENTASI_BAWAAN[$jenis]),
         ];
     }
 
@@ -220,6 +229,7 @@ final class RekapController extends Controller
             'dari'         => $dari,
             'sampai'       => $sampai,
             'kertas'       => PdfService::kertas($request->string('kertas')),
+            'orientasi'    => PdfService::orientasi($request->string('orientasi'), 'portrait'),
         ];
     }
 
