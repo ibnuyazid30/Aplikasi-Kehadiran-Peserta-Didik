@@ -17,7 +17,6 @@
 use App\Controllers\Admin\StatistikController;
 use App\Core\View;
 use App\Models\Semester;
-use App\Services\PdfService;
 use App\Services\StatistikService;
 
 $k = $keaktifan;
@@ -33,10 +32,7 @@ $hi = $a['hari_ini'];
     <form method="post" action="<?= e(url('/admin/statistik/pdf')) ?>" target="_blank" class="d-flex flex-wrap align-items-center gap-2" data-form-pdf-statistik>
         <?= csrf_field() ?>
         <?php foreach (array_filter($query, static fn ($v) => $v !== null) as $kq => $v): ?><input type="hidden" name="<?= e($kq) ?>" value="<?= e((string) $v) ?>"><?php endforeach; ?>
-        <label for="kertas-stat" class="small text-muted">Kertas</label>
-        <select id="kertas-stat" name="kertas" class="form-select form-select-sm w-auto">
-            <?php foreach (PdfService::KERTAS as $kk => $l): ?><option value="<?= e($kk) ?>"><?= e($l) ?></option><?php endforeach; ?>
-        </select>
+        <?= View::partial('partials/pilih_kertas', ['id' => 'stat', 'kertas' => 'A4', 'orientasi' => 'portrait']) ?>
         <button class="btn btn-sm btn-danger">Cetak Laporan PDF</button>
     </form>
 </div>

@@ -5,7 +5,7 @@
  * @var array $data hasil RekapService::matriks()
  * @var bool  $pdf
  */
-$tbl = $pdf ? 'tabel matriks' : 'table table-sm table-bordered align-middle mb-0 small matriks';
+$tbl = $pdf ? 'tabel matriks bulanan' : 'table table-sm table-bordered align-middle mb-0 small matriks';
 $label = ['minggu' => 'Minggu', 'libur' => 'Hari libur', 'bukan_sekolah' => 'Bukan hari sekolah', 'luar_semester' => 'Di luar semester', 'masa_depan' => 'Belum berjalan'];
 $singkat = [1 => 'Sn', 2 => 'Sl', 3 => 'Rb', 4 => 'Km', 5 => 'Jm', 6 => 'Sb', 7 => 'Mg'];
 $arsir = static fn (string $jenis): bool => in_array($jenis, ['minggu', 'libur', 'bukan_sekolah', 'luar_semester'], true);

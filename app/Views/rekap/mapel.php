@@ -64,7 +64,7 @@ $query = ['semester' => (int) $semester['id'], 'pilihan' => $kunci, 'dari' => $d
         Periode <strong><?= e(tanggal_indo($dari)) ?> s.d. <?= e(tanggal_indo($sampai)) ?></strong>
         &middot; pertemuan terisi <strong><?= (int) $data['pertemuan_terisi'] ?></strong> dari <?= (int) $data['pertemuan_jadwal'] ?> jam terjadwal
     </div>
-    <?= View::partial('rekap/_cetak', ['path' => '/rekap/mapel/pdf', 'query' => $query, 'kertas' => $kertas]) ?>
+    <?= View::partial('rekap/_cetak', ['path' => '/rekap/mapel/pdf', 'query' => $query, 'kertas' => $kertas, 'orientasi' => $orientasi]) ?>
 </div>
 
 <div class="card shadow-sm">

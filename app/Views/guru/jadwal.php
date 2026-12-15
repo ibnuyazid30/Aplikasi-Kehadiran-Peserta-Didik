@@ -8,7 +8,7 @@
  * @var int     $batas
  * @var ?string $pesanTanggal
  * @var ?string $alasanTanggal
- * @var list<array> $slot  ['jadwal' => .., 'sesi' => ?array, 'status' => string]
+ * @var list<array> $slot  ['jadwal' => .., 'sesi' => ?array, 'status' => string, 'salinDari' => ?int]
  */
 
 use App\Core\View;
@@ -68,11 +68,15 @@ $warna = [
                                 <?= (int) $s['jumlah_tidak_hadir'] ?> tidak hadir &middot; <?= e($s['pengisi_nama']) ?>, <?= e(waktu_indo($s['updated_at'])) ?>
                             </div>
                         <?php endif; ?>
-                        <div class="mt-auto pt-2">
+                        <div class="mt-auto pt-2 d-flex flex-wrap gap-1">
                             <?php if ($bisaIsi): ?>
                                 <a href="<?= e($url) ?>" class="btn btn-sm <?= $s === null || $s['peran_pengisi'] === 'sekretaris' ? 'btn-primary' : 'btn-outline-primary' ?>">
                                     <?= $s === null ? 'Isi Kehadiran' : ($s['peran_pengisi'] === 'sekretaris' ? 'Periksa &amp; Simpan' : 'Ubah') ?>
                                 </a>
+                                <?php if ($row['salinDari'] !== null): ?>
+                                    <a href="<?= e(url('/mengajar/jadwal/' . (int) $j['id'], ['tanggal' => $tanggal, 'salin' => 1])) ?>"
+                                       class="btn btn-sm btn-outline-primary">Salin dari Jam ke-<?= (int) $row['salinDari'] ?></a>
+                                <?php endif; ?>
                             <?php elseif ($s !== null): ?>
                                 <a href="<?= e($url) ?>" class="btn btn-sm btn-outline-secondary">Lihat</a>
                             <?php endif; ?>

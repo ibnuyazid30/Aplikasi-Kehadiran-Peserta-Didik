@@ -81,13 +81,14 @@ $peran = Auth::roles();
                     </div>
                     <div class="offcanvas-body p-0">
                         <nav class="w-100 py-2">
+                            <?php $prefixAktif = Menu::prefixAktif($menu, $pathSekarang); ?>
                             <?php foreach ($menu as $bagian): ?>
                                 <?php if ($bagian['judul'] !== ''): ?>
                                     <div class="sidebar-heading"><?= e($bagian['judul']) ?></div>
                                 <?php endif; ?>
                                 <ul class="nav flex-column">
                                     <?php foreach ($bagian['items'] as $item): ?>
-                                        <?php $aktif = Menu::aktif($item['aktif'], $pathSekarang); ?>
+                                        <?php $aktif = $item['aktif'] === $prefixAktif; ?>
                                         <li class="nav-item">
                                             <a class="nav-link<?= $aktif ? ' active' : '' ?>" <?= $aktif ? 'aria-current="page"' : '' ?>
                                                href="<?= e(url($item['url'])) ?>"><?= e($item['label']) ?></a>

@@ -120,6 +120,27 @@ final class Menu
         return array_values(array_filter($bagian, static fn (array $b) => $b['items'] !== []));
     }
 
+    /**
+     * Prefix menu yang paling cocok dengan path (yang terpanjang), agar hanya satu menu
+     * yang ditandai aktif. Contoh: di /rekap/mapel yang aktif "Rekap per Mapel",
+     * bukan juga "Rekap Kehadiran" (/rekap).
+     *
+     * @param list<array{judul:string, items:list<array{label:string, url:string, aktif:string}>}> $menu
+     */
+    public static function prefixAktif(array $menu, string $path): ?string
+    {
+        $terbaik = null;
+        foreach ($menu as $bagian) {
+            foreach ($bagian['items'] as $item) {
+                if (self::aktif($item['aktif'], $path)
+                    && ($terbaik === null || strlen($item['aktif']) > strlen($terbaik))) {
+                    $terbaik = $item['aktif'];
+                }
+            }
+        }
+        return $terbaik;
+    }
+
     public static function aktif(string $prefix, string $path): bool
     {
         if ($prefix === '/') {

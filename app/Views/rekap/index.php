@@ -11,6 +11,10 @@
  * @var string $sampai
  * @var array  $bulanList
  * @var string $bulan
+ * @var string $tanggal
+ * @var array  $mingguList
+ * @var string $minggu
+ * @var bool   $semua
  * @var string $kertas
  * @var array  $data
  */
@@ -20,7 +24,12 @@ use App\Core\View;
 use App\Models\Semester;
 
 $dasar = ['semester' => (int) $semester['id'], 'kelas' => (int) $kelas['id']];
-$periodeQuery = $jenis === 'matriks' ? ['bulan' => $bulan] : ['dari' => $dari, 'sampai' => $sampai];
+$periodeQuery = match ($jenis) {
+    'matriks'  => ['bulan' => $bulan],
+    'harian'   => ['tanggal' => $tanggal] + ($semua ? ['semua' => 1] : []),
+    'mingguan' => ['minggu' => $minggu],
+    default    => ['dari' => $dari, 'sampai' => $sampai],
+};
 $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today()));
 ?>
 <h1 class="h4 mb-0">Rekap Kehadiran</h1>
@@ -34,7 +43,7 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
     <div class="row g-2 align-items-end">
         <div class="col-12 col-md-3">
             <label for="f-semester" class="form-label small mb-1">Semester</label>
-            <select id="f-semester" name="semester" class="form-select form-select-sm" onchange="this.form.kelas.selectedIndex=-1;this.form.dari.value='';this.form.sampai.value='';this.form.submit()">
+            <select id="f-semester" name="semester" class="form-select form-select-sm" onchange="this.form.kelas.selectedIndex=-1;['dari','sampai','tanggal','minggu','bulan'].forEach(n=>{if(this.form[n])this.form[n].value=''});this.form.submit()">
                 <?php foreach ($semesterList as $s): ?>
                     <option value="<?= (int) $s['id'] ?>"<?= selected($s['id'], $semester['id']) ?>><?= e(Semester::label($s)) ?> (<?= e(ucfirst($s['status'])) ?>)</option>
                 <?php endforeach; ?>
@@ -48,7 +57,29 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
                 <?php endforeach; ?>
             </select>
         </div>
-        <?php if ($jenis === 'matriks'): ?>
+        <?php if ($jenis === 'harian'): ?>
+            <div class="col-6 col-md-2">
+                <label for="f-tanggal" class="form-label small mb-1">Tanggal</label>
+                <input type="date" id="f-tanggal" name="tanggal" value="<?= e($tanggal) ?>" min="<?= e($semester['tgl_mulai']) ?>" max="<?= e($semester['tgl_selesai']) ?>" class="form-control form-control-sm">
+            </div>
+            <div class="col-12 col-md-auto">
+                <div class="form-check mb-1">
+                    <input class="form-check-input" type="checkbox" name="semua" value="1" id="f-semua"<?= checked($semua) ?> onchange="this.form.submit()">
+                    <label class="form-check-label small" for="f-semua">Tampilkan semua siswa</label>
+                </div>
+            </div>
+            <input type="hidden" name="dari" value="<?= e($dari) ?>"><input type="hidden" name="sampai" value="<?= e($sampai) ?>">
+        <?php elseif ($jenis === 'mingguan'): ?>
+            <div class="col-12 col-md-3">
+                <label for="f-minggu" class="form-label small mb-1">Minggu</label>
+                <select id="f-minggu" name="minggu" class="form-select form-select-sm">
+                    <?php foreach ($mingguList as $k => $label): ?>
+                        <option value="<?= e($k) ?>"<?= selected($minggu, $k) ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <input type="hidden" name="dari" value="<?= e($dari) ?>"><input type="hidden" name="sampai" value="<?= e($sampai) ?>">
+        <?php elseif ($jenis === 'matriks'): ?>
             <div class="col-6 col-md-3">
                 <label for="f-bulan" class="form-label small mb-1">Bulan</label>
                 <select id="f-bulan" name="bulan" class="form-select form-select-sm">
@@ -70,7 +101,7 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
         <?php endif; ?>
         <div class="col-12 col-md-auto">
             <button class="btn btn-sm btn-primary">Tampilkan</button>
-            <?php if ($jenis !== 'matriks'): ?>
+            <?php if (!in_array($jenis, ['matriks', 'harian', 'mingguan'], true)): ?>
                 <a class="btn btn-sm btn-link" href="<?= e(url('/rekap', $dasar + ['jenis' => $jenis])) ?>">Seluruh semester s.d. hari ini</a>
             <?php endif; ?>
         </div>
@@ -80,7 +111,7 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
 <ul class="nav nav-tabs mb-3">
     <?php foreach (RekapController::JENIS as $k => $label): ?>
         <li class="nav-item">
-            <a class="nav-link<?= $jenis === $k ? ' active' : '' ?>" href="<?= e(url('/rekap', $dasar + ['jenis' => $k, 'dari' => $dari, 'sampai' => $sampai, 'bulan' => $bulan])) ?>"><?= e($label) ?></a>
+            <a class="nav-link<?= $jenis === $k ? ' active' : '' ?>" href="<?= e(url('/rekap', $dasar + ['jenis' => $k, 'dari' => $dari, 'sampai' => $sampai, 'bulan' => $bulan, 'tanggal' => $tanggal, 'minggu' => $minggu])) ?>"><?= e($label) ?></a>
         </li>
     <?php endforeach; ?>
 </ul>
@@ -89,6 +120,14 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
     <div class="small">
         <?php if ($jenis === 'matriks'): ?>
             <strong><?= e($bulanList[$bulan] ?? '') ?></strong>
+        <?php elseif ($jenis === 'harian'): ?>
+            <strong><?= e(tanggal_indo($tanggal, true)) ?></strong>
+            <?php if ($data['jenis']['jenis'] === 'efektif'): ?>
+                &middot; <strong><?= (int) $data['jam_terisi'] ?></strong> dari <?= count($data['jam']) ?> jam sudah diisi
+                &middot; <?= count($data['baris']) ?> siswa <?= $semua ? 'ditampilkan' : 'tidak hadir (minimal 1 jam)' ?> dari <?= (int) $data['jumlah_siswa'] ?>
+            <?php endif; ?>
+        <?php elseif ($jenis === 'mingguan'): ?>
+            <strong><?= e($mingguList[$minggu] ?? '') ?></strong>
         <?php else: ?>
             Periode <strong><?= e(tanggal_indo($dari)) ?> s.d. <?= e(tanggal_indo($sampai)) ?></strong>
         <?php endif; ?>
@@ -97,7 +136,7 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
             &middot; <?= (int) $data['jam_terisi'] ?> sesi jam pelajaran terisi
         <?php endif; ?>
     </div>
-    <?= View::partial('rekap/_cetak', ['path' => '/rekap/pdf', 'query' => $dasar + ['jenis' => $jenis] + $periodeQuery, 'kertas' => $kertas]) ?>
+    <?= View::partial('rekap/_cetak', ['path' => '/rekap/pdf', 'query' => $dasar + ['jenis' => $jenis] + $periodeQuery, 'kertas' => $kertas, 'orientasi' => $orientasi]) ?>
 </div>
 
 <?php if ($jenis === 'ringkas' && $data['hari_efektif'] > 0 && $data['hari_terisi'] / $data['hari_efektif'] < 0.7): ?>
@@ -108,6 +147,10 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
     <div class="table-responsive">
         <?php if ($jenis === 'ringkas'): ?>
             <?= View::partial('rekap/_tabel_ringkas', ['data' => $data, 'pdf' => false]) ?>
+        <?php elseif ($jenis === 'harian'): ?>
+            <?= View::partial('rekap/_tabel_harian', ['data' => $data, 'pdf' => false, 'semua' => $semua]) ?>
+        <?php elseif ($jenis === 'mingguan'): ?>
+            <?= View::partial('rekap/_tabel_mingguan', ['data' => $data, 'pdf' => false]) ?>
         <?php elseif ($jenis === 'matriks'): ?>
             <?= View::partial('rekap/_tabel_matriks', ['data' => $data, 'pdf' => false]) ?>
         <?php else: ?>
@@ -116,7 +159,10 @@ $batasAkhir = min($semester['tgl_selesai'], max($semester['tgl_mulai'], today())
     </div>
 </div>
 
-<?php if ($jenis === 'matriks'): ?>
+<?php if ($jenis === 'harian' || $jenis === 'mingguan'): ?>
+    <?= View::partial('rekap/_keterangan', ['kode' => ['S', 'I', 'A', 'D', 'C'], 'pdf' => false,
+        'tambahan' => ['kosong = hadir', '<strong>–</strong> (abu-abu) = jam belum diisi', ($jenis === 'mingguan' ? '<strong>Hr</strong>' : '<strong>Status Harian</strong>') . ' = status harian (C tidak mengubah status harian)']]) ?>
+<?php elseif ($jenis === 'matriks'): ?>
     <?= View::partial('rekap/_keterangan', ['kode' => ['S', 'I', 'A', 'D'], 'pdf' => false,
         'tambahan' => ['<span class="d-inline-block border" style="width:1em;height:1em;background:#dee2e6;vertical-align:middle"></span> = Minggu / hari libur / bukan hari sekolah', '<strong>·</strong> = belum diisi']]) ?>
 <?php elseif ($jenis === 'ringkas'): ?>

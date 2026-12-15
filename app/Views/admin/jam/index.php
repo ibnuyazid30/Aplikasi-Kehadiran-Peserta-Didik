@@ -59,18 +59,38 @@ $jumlah = static function (int $hari) use ($input, $perHari): int {
             </div>
         </div>
 
+        <div class="alert alert-info small py-2 d-none" id="info-salin-jam" role="status" aria-live="polite"></div>
+
         <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
             <?php for ($hari = 1; $hari <= 6; $hari++): $n = $jumlah($hari); ?>
                 <div class="col"<?= $hari === 6 ? ' data-tampil-jika="input[name=hari_sekolah]" data-nilai="6" data-biarkan-input' : '' ?>>
                     <div class="card shadow-sm h-100">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <span class="fw-semibold"><?= e(nama_hari($hari)) ?></span>
-                            <select name="jumlah[<?= $hari ?>]" class="form-select form-select-sm w-auto<?= invalid($errors, "jumlah.$hari") ?>"
-                                    data-jumlah-jam="#jam-hari-<?= $hari ?>" aria-label="Jumlah jam <?= e(nama_hari($hari)) ?>">
-                                <?php for ($j = 1; $j <= JamPelajaran::MAKS_JAM; $j++): ?>
-                                    <option value="<?= $j ?>"<?= selected($n, $j) ?>><?= $j ?> jam</option>
-                                <?php endfor; ?>
-                            </select>
+                            <div class="d-flex align-items-center gap-2">
+                                <?php if (!$arsip): ?>
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"
+                                                aria-expanded="false" title="Salin jam <?= e(nama_hari($hari)) ?> ke hari lain">Salin ke</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <?php for ($ke = 1; $ke <= 6; $ke++): if ($ke === $hari) { continue; } ?>
+                                                <li<?= $ke === 6 ? ' data-hanya-6-hari' : '' ?>>
+                                                    <button type="button" class="dropdown-item" data-salin-jam="<?= $hari ?>" data-salin-ke="<?= $ke ?>"><?= e(nama_hari($ke)) ?></button>
+                                                </li>
+                                            <?php endfor; ?>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><button type="button" class="dropdown-item" data-salin-jam="<?= $hari ?>" data-salin-ke="semua">Semua hari lain</button></li>
+                                        </ul>
+                                    </div>
+                                <?php endif; ?>
+                                <select name="jumlah[<?= $hari ?>]" class="form-select form-select-sm w-auto<?= invalid($errors, "jumlah.$hari") ?>"
+                                        data-jumlah-jam="#jam-hari-<?= $hari ?>" data-hari="<?= $hari ?>" data-nama-hari="<?= e(nama_hari($hari)) ?>"
+                                        aria-label="Jumlah jam <?= e(nama_hari($hari)) ?>">
+                                    <?php for ($j = 1; $j <= JamPelajaran::MAKS_JAM; $j++): ?>
+                                        <option value="<?= $j ?>"<?= selected($n, $j) ?>><?= $j ?> jam</option>
+                                    <?php endfor; ?>
+                                </select>
+                            </div>
                         </div>
                         <div class="card-body p-2" id="jam-hari-<?= $hari ?>">
                             <?= feedback($errors, "jumlah.$hari") ?>

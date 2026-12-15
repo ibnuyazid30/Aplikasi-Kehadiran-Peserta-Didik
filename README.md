@@ -434,8 +434,8 @@ uji dipasang setelah itu, Admin dapat menggeser tanggal selesai semester aktif d
 
 Urutan yang disarankan di server baru (login sebagai Admin):
 
-1. **Pengaturan Sekolah**: nama, alamat, logo (PNG/JPG maks. 1 MB), nama dan NIP Kepala
-   Sekolah, **Password Default Guru** dan **Password Default Sekretaris** (wajib diisi sebelum
+1. **Pengaturan Sekolah**: isi kop cetak (lihat di bawah), nama dan NIP Kepala Sekolah,
+   **Password Default Guru** dan **Password Default Sekretaris** (wajib diisi sebelum
    membuat akun guru/sekretaris), batas hari edit guru, ambang label keaktifan.
 2. **Mata Pelajaran**: tambah manual atau import CSV (menu **Import CSV**, unduh template dulu).
 3. **Guru**: tambah manual atau import CSV. Akun login dibuat otomatis dengan Password Default
@@ -447,6 +447,39 @@ Urutan yang disarankan di server baru (login sebagai Admin):
 5. **Hari Libur**: masukkan tanggal libur nasional/sekolah (input kehadiran diblokir dan
    tanggal itu tidak dihitung sebagai sesi yang seharusnya diisi).
 6. Wali Kelas login, buka **Sekretaris Kelas**, pilih 1–2 siswa lalu **Generate Akun**.
+
+**Kop cetak PDF.** Semua PDF memakai kop yang sama, diisi di **Pengaturan Sekolah**:
+
+| Isian | Posisi di kop |
+|---|---|
+| Baris Instansi (mis. `PEMERINTAH PROVINSI ...` lalu `DINAS PENDIDIKAN`) | di atas nama sekolah, satu baris per baris, maks. 5 baris, boleh kosong |
+| Nama Sekolah | tengah, huruf besar tebal |
+| Alamat (alamat, kecamatan/kota, telepon, pos-el/laman) | di bawah nama sekolah, satu baris per baris, maks. 5 baris |
+| Logo Pemerintah Daerah | kiri (PNG/JPG maks. 1 MB, boleh kosong) |
+| Logo Sekolah | kanan (PNG/JPG maks. 1 MB) |
+
+Di bawahnya tercetak garis ganda (tebal dan tipis). Tombol **Pratinjau Kop (PDF)** menampilkan
+kop dari pengaturan yang sudah disimpan, untuk dicek sebelum mencetak laporan.
+
+**Jam Pelajaran.** Isi satu hari (mis. Senin), lalu pakai **Salin ke** di kartu hari itu untuk
+menyalin jumlah jam serta jam mulai/selesai ke hari tertentu atau **Semua hari lain**, ubah
+seperlunya (mis. Jumat lebih pendek), kemudian klik **Simpan Jam Pelajaran**. Penyalinan belum
+tersimpan sebelum tombol Simpan ditekan.
+
+**Salin kehadiran ke jam berikutnya (Guru Mapel).** Di Jadwal Mengajar, bila seorang guru mengajar
+dua jam berurutan di kelas yang sama (mis. Biologi XI-2 jam ke-3 dan ke-4) dan jam sebelumnya sudah
+diisi, kartu jam berikutnya menampilkan **Salin dari Jam ke-n**. Tombol ini membuka form jam tersebut
+dengan status S/I/A/D/C dan keterangan dari jam sebelumnya; periksa lalu klik **Simpan**. Tombol hanya
+muncul bila jam tujuan belum diisi atau baru diisi Sekretaris.
+
+**Rekap Kehadiran** (Admin semua kelas, Wali Kelas kelasnya sendiri) punya tab **Rekap Ringkas**,
+**Rekap Harian** (satu tanggal: jam ke-1…n beserta jam & mapel, status harian, jumlah jam dan
+keterangan; bawaannya hanya siswa yang tidak hadir), **Rekap Mingguan** (Senin s.d. Jumat/Sabtu,
+tiap hari dirinci per jam + status harian, total jam S/I/A/D/C dan hari tidak hadir),
+**Rekap Bulanan (Matriks)**, dan **Cabut Terbanyak**; semuanya bisa dicetak PDF A4/F4.
+Setiap tombol cetak PDF (rekap, rekap per mapel, cetak daftar, laporan statistik) punya pilihan
+**Orientasi** Portrait/Landscape; bawaannya landscape untuk Rekap Ringkas, Mingguan, dan Matriks
+(tabel lebar dikecilkan agar muat bila dicetak portrait) dan portrait untuk yang lain.
 
 ## 6. Cara mengganti semester
 

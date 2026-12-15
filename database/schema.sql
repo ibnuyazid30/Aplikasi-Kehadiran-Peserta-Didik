@@ -526,9 +526,11 @@ DELIMITER ;
 -- instalasi / lewat menu Pengaturan; seed.sql mengisi nilai demo).
 -- =====================================================================
 INSERT INTO pengaturan (`key`, `value`) VALUES
+    ('kop_instansi', ''),
     ('nama_sekolah', ''),
     ('alamat_sekolah', ''),
     ('logo_sekolah', ''),
+    ('logo_pemda', ''),
     ('kepala_sekolah_nama', ''),
     ('kepala_sekolah_nip', ''),
     ('zona_waktu', 'Asia/Jakarta'),

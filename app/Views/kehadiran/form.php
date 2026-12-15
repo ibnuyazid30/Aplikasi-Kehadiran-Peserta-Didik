@@ -8,7 +8,7 @@
  * @var string      $tanggal
  * @var list<array> $siswa         siswa aktif kelas (id, nama, no_absen, nis, nisn)
  * @var array       $catatan       siswa_id => [status, keterangan]
- * @var string      $sumber        'sesi' | 'harian' | 'kosong'
+ * @var string      $sumber        'sesi' | 'harian' | 'kosong' | 'salin'
  * @var ?array      $sesi
  * @var ?string     $readOnly      alasan form hanya-baca (null = bisa diisi)
  * @var string      $aksi          URL POST
@@ -16,6 +16,8 @@
  * @var bool        $tampilNis     NIS ditampilkan (bukan untuk sekretaris)
  * @var ?array      $tanggalForm   ['path' => .., 'query' => [..]] untuk pemilih tanggal (opsional)
  * @var ?string     $maksTanggal   batas atas pemilih tanggal
+ * @var ?int        $salinDari     jam ke- sumber data awal yang disalin (null = tidak menyalin)
+ * @var ?string     $pesanSalin    alasan salin ditolak
  */
 
 use App\Core\View;
@@ -26,6 +28,8 @@ $pilihan = array_merge(['H'], $statusBoleh);
 $warna = ['H' => 'success', 'S' => 'info', 'I' => 'primary', 'A' => 'danger', 'D' => 'secondary', 'C' => 'warning'];
 $bisaIsi = $readOnly === null;
 $tanggalForm = $tanggalForm ?? null;
+$salinDari = $salinDari ?? null;
+$pesanSalin = $pesanSalin ?? null;
 ?>
 <p class="small text-muted mb-1"><a href="<?= e($kembali) ?>">&larr; Kembali</a></p>
 <h1 class="h4 mb-1"><?= e($judul) ?></h1>
@@ -48,6 +52,13 @@ $tanggalForm = $tanggalForm ?? null;
         <span class="small text-muted">Data awal diambil dari input harian hari ini. Ubah bila siswa ternyata ada di kelas.</span>
     <?php endif; ?>
 </div>
+
+<?php if ($salinDari !== null): ?>
+    <div class="alert alert-info py-2" data-info-salin>Data awal disalin dari <strong>Jam ke-<?= (int) $salinDari ?></strong>. Periksa, lalu Simpan.</div>
+<?php endif; ?>
+<?php if ($pesanSalin !== null): ?>
+    <div class="alert alert-warning py-2"><?= e($pesanSalin) ?></div>
+<?php endif; ?>
 
 <?php if (!$bisaIsi): ?>
     <div class="alert alert-secondary py-2"><strong>Hanya baca.</strong> <?= e($readOnly) ?></div>

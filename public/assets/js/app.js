@@ -166,6 +166,17 @@
         sumber.forEach(function (s) { s.addEventListener('change', perbarui); });
         perbarui();
     });
+    // Pilihan orientasi PDF: catatan bila tabel yang disarankan landscape dicetak portrait.
+    document.querySelectorAll('select[data-saran-orientasi]').forEach(function (sel) {
+        var catatan = sel.parentElement.querySelector('[data-catatan-orientasi]');
+        if (!catatan) { return; }
+        function perbarui() {
+            catatan.classList.toggle('d-none', sel.value === sel.getAttribute('data-saran-orientasi'));
+        }
+        sel.addEventListener('change', perbarui);
+        perbarui();
+    });
+
     // Jumlah jam per hari: baris jam ke-n di atas jumlah disembunyikan & dinonaktifkan.
     document.querySelectorAll('select[data-jumlah-jam]').forEach(function (sel) {
         var wadah = document.querySelector(sel.getAttribute('data-jumlah-jam'));

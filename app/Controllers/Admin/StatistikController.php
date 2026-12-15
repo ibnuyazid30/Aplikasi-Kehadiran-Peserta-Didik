@@ -131,7 +131,7 @@ final class StatistikController extends Controller
                 'keaktifan' => $keaktifan,
                 'absensi'   => $absensi,
                 'grafik'    => $grafik,
-            ], 'laporan_statistik_' . $f['dari'] . '_' . $f['sampai'] . '.pdf', PdfService::kertas($request->string('kertas')));
+            ], 'laporan_statistik_' . $f['dari'] . '_' . $f['sampai'] . '.pdf', PdfService::kertas($request->string('kertas')), PdfService::orientasi($request->string('orientasi')));
         } catch (HttpException $e) {
             throw $e;
         } catch (Throwable $e) {

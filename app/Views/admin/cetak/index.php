@@ -9,17 +9,12 @@
  */
 
 use App\Controllers\Admin\CetakController;
+use App\Core\View;
 use App\Models\Kelas;
 use App\Models\Semester;
-use App\Services\PdfService;
 
-$kertas = static function (string $id): string {
-    $h = '<select name="kertas" id="' . $id . '" class="form-select form-select-sm w-auto" aria-label="Kertas">';
-    foreach (PdfService::KERTAS as $k => $l) {
-        $h .= '<option value="' . e($k) . '">' . e($l) . '</option>';
-    }
-    return $h . '</select>';
-};
+// Pilihan kertas & orientasi (semua daftar di menu ini bawaannya portrait).
+$kertas = static fn (string $id): string => View::partial('partials/pilih_kertas', ['id' => $id, 'kertas' => 'A4', 'orientasi' => 'portrait']);
 $kelasAktif = $aktif !== null ? Kelas::bySemester((int) $aktif['id']) : [];
 ?>
 <h1 class="h4 mb-3">Cetak PDF</h1>

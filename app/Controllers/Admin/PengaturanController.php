@@ -9,6 +9,7 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Models\AuditLog;
 use App\Models\Pengaturan;
+use App\Services\PdfService;
 use DateTimeZone;
 use finfo;
 
@@ -19,6 +20,17 @@ final class PengaturanController extends AdminController
 {
     private const LOGO_MAKS_BYTE = 1048576; // 1 MB
     private const LOGO_MIME = ['image/png' => 'png', 'image/jpeg' => 'jpg'];
+    private const POLA_LOGO = '/^logo_[a-f0-9]{32}\.(png|jpg)$/';
+
+    /** Logo di kop: key pengaturan => [nama field upload, nama field hapus, label]. */
+    private const LOGO = [
+        'logo_sekolah' => ['logo', 'hapus_logo', 'Logo sekolah'],
+        'logo_pemda'   => ['logo_pemda', 'hapus_logo_pemda', 'Logo pemerintah daerah'],
+    ];
+
+    /** Batas teks multi-baris di kop. */
+    private const KOP_MAKS_BARIS = 5;
+    private const KOP_MAKS_KARAKTER = 500;
 
     public function edit(Request $request): Response
     {
@@ -33,7 +45,8 @@ final class PengaturanController extends AdminController
     {
         $input = [
             'nama_sekolah'        => $request->string('nama_sekolah'),
-            'alamat_sekolah'      => $request->string('alamat_sekolah'),
+            'kop_instansi'        => self::teksBaris($request->raw('kop_instansi')),
+            'alamat_sekolah'      => self::teksBaris($request->raw('alamat_sekolah')),
             'kepala_sekolah_nama' => $request->string('kepala_sekolah_nama'),
             'kepala_sekolah_nip'  => preg_replace('/\s+/', '', $request->string('kepala_sekolah_nip')) ?? '',
             'zona_waktu'          => $request->string('zona_waktu'),
@@ -48,8 +61,12 @@ final class PengaturanController extends AdminController
         if ($input['nama_sekolah'] === '') {
             $errors['nama_sekolah'] = 'Nama sekolah wajib diisi.';
         }
-        if (mb_strlen($input['alamat_sekolah']) > 255) {
-            $errors['alamat_sekolah'] = 'Alamat maksimal 255 karakter.';
+        foreach (['kop_instansi' => 'Baris instansi', 'alamat_sekolah' => 'Alamat'] as $key => $label) {
+            if (mb_strlen($input[$key]) > self::KOP_MAKS_KARAKTER) {
+                $errors[$key] = $label . ' maksimal ' . self::KOP_MAKS_KARAKTER . ' karakter.';
+            } elseif (substr_count($input[$key], "\n") >= self::KOP_MAKS_BARIS) {
+                $errors[$key] = $label . ' maksimal ' . self::KOP_MAKS_BARIS . ' baris.';
+            }
         }
         if ($input['kepala_sekolah_nip'] !== '' && !preg_match('/^[0-9]{18}$/', $input['kepala_sekolah_nip'])) {
             $errors['kepala_sekolah_nip'] = 'NIP kepala sekolah harus 18 digit angka (boleh dikosongkan).';
@@ -82,13 +99,21 @@ final class PengaturanController extends AdminController
             }
         }
 
-        $logo = $request->file('logo');
-        $logoBaru = null;
-        if ($logo !== null && ($logo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            $logoBaru = $this->validasiLogo($logo, $errors);
+        $logoBaru = [];
+        foreach (self::LOGO as $key => [$field, , $label]) {
+            $file = $request->file($field);
+            if ($file !== null && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $logoBaru[$key] = $this->validasiLogo($file, $errors, $field, $label);
+            }
         }
 
         if ($errors !== []) {
+            // Logo yang sudah tersimpan sementara dibuang bila ada error lain.
+            foreach ($logoBaru as $nama) {
+                if ($nama !== null) {
+                    @unlink(storage_path('uploads/' . $nama));
+                }
+            }
             return $this->backWithErrors('/admin/pengaturan', $errors, $input);
         }
 
@@ -105,20 +130,20 @@ final class PengaturanController extends AdminController
             Pengaturan::set('password_default_sekretaris_hash', password_hash($pwSek, PASSWORD_DEFAULT));
             $berubah[] = 'password_default_sekretaris';
         }
-        if ($logoBaru !== null) {
-            $logoLama = $lama['logo_sekolah'] ?? '';
-            Pengaturan::set('logo_sekolah', $logoBaru);
-            if ($logoLama !== '' && preg_match('/^logo_[a-f0-9]{32}\.(png|jpg)$/', $logoLama)) {
+        foreach (self::LOGO as $key => [, $hapus]) {
+            $logoLama = (string) ($lama[$key] ?? '');
+            if (isset($logoBaru[$key])) {
+                Pengaturan::set($key, $logoBaru[$key]);
+                $berubah[] = $key;
+            } elseif ($request->string($hapus) === '1' && $logoLama !== '') {
+                Pengaturan::set($key, '');
+                $berubah[] = $key . ' (dihapus)';
+            } else {
+                continue;
+            }
+            if ($logoLama !== '' && preg_match(self::POLA_LOGO, $logoLama)) {
                 @unlink(storage_path('uploads/' . $logoLama));
             }
-            $berubah[] = 'logo_sekolah';
-        }
-        if ($request->string('hapus_logo') === '1' && $logoBaru === null && ($lama['logo_sekolah'] ?? '') !== '') {
-            if (preg_match('/^logo_[a-f0-9]{32}\.(png|jpg)$/', $lama['logo_sekolah'])) {
-                @unlink(storage_path('uploads/' . $lama['logo_sekolah']));
-            }
-            Pengaturan::set('logo_sekolah', '');
-            $berubah[] = 'logo_sekolah (dihapus)';
         }
         AuditLog::catat('ubah', 'pengaturan', null, null, ['kolom' => $berubah]);
         return $this->success('/admin/pengaturan', 'Pengaturan disimpan.');
@@ -127,19 +152,19 @@ final class PengaturanController extends AdminController
     /**
      * Validasi MIME (dari isi file) dan ukuran, lalu simpan dengan nama acak di storage/uploads.
      */
-    private function validasiLogo(array $file, array &$errors): ?string
+    private function validasiLogo(array $file, array &$errors, string $field, string $label): ?string
     {
         if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
-            $errors['logo'] = 'Upload logo gagal. Pastikan ukuran file tidak melebihi 1 MB.';
+            $errors[$field] = "Upload $label gagal. Pastikan ukuran file tidak melebihi 1 MB.";
             return null;
         }
         if ((int) $file['size'] > self::LOGO_MAKS_BYTE) {
-            $errors['logo'] = 'Ukuran logo maksimal 1 MB.';
+            $errors[$field] = "Ukuran $label maksimal 1 MB.";
             return null;
         }
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']);
         if (!isset(self::LOGO_MIME[$mime]) || @getimagesize((string) $file['tmp_name']) === false) {
-            $errors['logo'] = 'Logo harus berupa gambar PNG atau JPG.';
+            $errors[$field] = "$label harus berupa gambar PNG atau JPG.";
             return null;
         }
         $nama = 'logo_' . bin2hex(random_bytes(16)) . '.' . self::LOGO_MIME[$mime];
@@ -148,10 +173,41 @@ final class PengaturanController extends AdminController
             mkdir($dir, 0775, true);
         }
         if (!move_uploaded_file((string) $file['tmp_name'], $dir . '/' . $nama)) {
-            $errors['logo'] = 'Logo gagal disimpan di server.';
+            $errors[$field] = "$label gagal disimpan di server.";
             return null;
         }
         return $nama;
+    }
+
+    /**
+     * Teks multi-baris untuk kop: spasi di tiap baris dirapikan, baris kosong dibuang.
+     */
+    private static function teksBaris(string $teks): string
+    {
+        $baris = [];
+        foreach (preg_split('/\R/u', $teks) ?: [] as $b) {
+            $b = trim((string) preg_replace('/\s+/u', ' ', $b));
+            if ($b !== '') {
+                $baris[] = $b;
+            }
+        }
+        return implode("\n", $baris);
+    }
+
+    /**
+     * Pratinjau kop: PDF berisi kop saja, dengan pengaturan yang sudah tersimpan.
+     */
+    public function pratinjauKop(Request $request): Response
+    {
+        return PdfService::unduh('pdf/pratinjau_kop', ['judul' => 'Pratinjau Kop'], 'pratinjau-kop.pdf');
+    }
+
+    /**
+     * Logo pemerintah daerah untuk tampilan di halaman Pengaturan (hanya Admin).
+     */
+    public function logoPemda(Request $request): Response
+    {
+        return self::kirimLogo(Pengaturan::get('logo_pemda'));
     }
 
     /**
@@ -159,8 +215,12 @@ final class PengaturanController extends AdminController
      */
     public function logo(Request $request): Response
     {
-        $nama = Pengaturan::get('logo_sekolah');
-        $file = $nama !== null && preg_match('/^logo_[a-f0-9]{32}\.(png|jpg)$/', $nama) ? storage_path('uploads/' . $nama) : null;
+        return self::kirimLogo(Pengaturan::get('logo_sekolah'));
+    }
+
+    private static function kirimLogo(?string $nama): Response
+    {
+        $file = $nama !== null && preg_match(self::POLA_LOGO, $nama) ? storage_path('uploads/' . $nama) : null;
         if ($file === null || !is_file($file)) {
             return new Response('', 404);
         }

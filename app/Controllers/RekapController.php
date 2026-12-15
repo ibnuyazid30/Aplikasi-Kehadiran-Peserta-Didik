@@ -11,8 +11,10 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Models\Kelas;
 use App\Models\Semester;
+use App\Services\KehadiranService;
 use App\Services\PdfService;
 use App\Services\RekapService;
+use DateTimeImmutable;
 
 /**
  * Rekap kehadiran & cetak PDF (bagian 12).
@@ -24,9 +26,20 @@ use App\Services\RekapService;
 final class RekapController extends Controller
 {
     public const JENIS = [
-        'ringkas' => 'Rekap Ringkas',
-        'matriks' => 'Rekap Bulanan (Matriks)',
+        'ringkas'  => 'Rekap Ringkas',
+        'harian'   => 'Rekap Harian',
+        'mingguan' => 'Rekap Mingguan',
+        'matriks'  => 'Rekap Bulanan (Matriks)',
         'cabut'   => 'Cabut Terbanyak',
+    ];
+
+    /** Orientasi PDF bawaan per jenis rekap (bisa diganti pengguna). */
+    private const ORIENTASI_BAWAAN = [
+        'ringkas'  => 'landscape',
+        'harian'   => 'portrait',
+        'mingguan' => 'landscape',
+        'matriks'  => 'landscape',
+        'cabut'    => 'portrait',
     ];
 
     // -----------------------------------------------------------------
@@ -51,22 +64,26 @@ final class RekapController extends Controller
         }
         $data = $this->dataKelas($f);
         $kelas = $f['kelas'];
-        $orientasi = $f['jenis'] === 'cabut' ? 'portrait' : 'landscape';
         $judul = match ($f['jenis']) {
-            'ringkas' => 'REKAP KEHADIRAN SISWA',
-            'matriks' => 'REKAP KEHADIRAN BULANAN',
-            default   => 'DAFTAR SISWA DENGAN CABUT TERBANYAK',
+            'ringkas'  => 'REKAP KEHADIRAN SISWA',
+            'harian'   => 'REKAP KEHADIRAN HARIAN',
+            'mingguan' => 'REKAP KEHADIRAN MINGGUAN',
+            'matriks'  => 'REKAP KEHADIRAN BULANAN',
+            default    => 'DAFTAR SISWA DENGAN CABUT TERBANYAK',
         };
-        $periode = $f['jenis'] === 'matriks'
-            ? $f['bulanList'][$f['bulan']]
-            : tanggal_indo($f['dari']) . ' s.d. ' . tanggal_indo($f['sampai']);
-        $nama = 'rekap_' . $f['jenis'] . '_' . $kelas['nama'] . '_' . ($f['jenis'] === 'matriks' ? $f['bulan'] : $f['dari'] . '_' . $f['sampai']) . '.pdf';
+        [$periode, $kunciPeriode] = match ($f['jenis']) {
+            'matriks'  => [$f['bulanList'][$f['bulan']], $f['bulan']],
+            'harian'   => [tanggal_indo($f['tanggal'], true), $f['tanggal']],
+            'mingguan' => [tanggal_indo($f['minggu']) . ' s.d. ' . tanggal_indo($data['sampai']), $f['minggu']],
+            default    => [tanggal_indo($f['dari']) . ' s.d. ' . tanggal_indo($f['sampai']), $f['dari'] . '_' . $f['sampai']],
+        };
+        $nama = 'rekap_' . $f['jenis'] . '_' . $kelas['nama'] . '_' . $kunciPeriode . '.pdf';
         return PdfService::unduh('pdf/rekap', $f + [
             'judul'     => $judul,
             'periode'   => $periode,
             'data'      => $data,
             'ttdKiri'   => ['jabatan' => 'Wali Kelas', 'nama' => $kelas['wali_nama'] ?? '', 'nip' => $kelas['wali_nip'] ?? null],
-        ], $nama, $f['kertas'], $orientasi);
+        ], $nama, $f['kertas'], $f['orientasi']);
     }
 
     // -----------------------------------------------------------------
@@ -100,7 +117,7 @@ final class RekapController extends Controller
             'periode' => tanggal_indo($f['dari']) . ' s.d. ' . tanggal_indo($f['sampai']),
             'data'    => $data,
             'ttdKiri' => ['jabatan' => 'Guru Mata Pelajaran', 'nama' => $guru['nama'], 'nip' => $guru['nip']],
-        ], $nama, $f['kertas'], 'portrait');
+        ], $nama, $f['kertas'], $f['orientasi']);
     }
 
     // -----------------------------------------------------------------
@@ -139,6 +156,19 @@ final class RekapController extends Controller
             $kini = substr(min(today(), $semester['tgl_selesai'] ?? today()), 0, 7);
             $bulan = isset($bulanList[$kini]) ? $kini : (string) array_key_first($bulanList);
         }
+        // Rekap harian: satu tanggal (bawaan hari ini, dibatasi ke rentang semester).
+        $tanggal = $request->string('tanggal');
+        if ($semester !== null) {
+            $tanggal = KehadiranService::tanggalValid($tanggal) ? $tanggal : today();
+            $tanggal = min($semester['tgl_selesai'], max($semester['tgl_mulai'], $tanggal));
+        }
+        // Rekap mingguan: Senin minggu yang dipilih (bawaan minggu yang berisi hari ini).
+        $mingguList = $semester !== null ? RekapService::daftarMinggu($semester) : [];
+        $minggu = $request->string('minggu');
+        if (!isset($mingguList[$minggu])) {
+            $kini = (new DateTimeImmutable(min(today(), $semester['tgl_selesai'] ?? today())))->modify('monday this week')->format('Y-m-d');
+            $minggu = isset($mingguList[$kini]) ? $kini : (string) array_key_first($mingguList);
+        }
         return [
             'semesterList' => $semesterList,
             'semester'     => $semester,
@@ -149,7 +179,12 @@ final class RekapController extends Controller
             'sampai'       => $sampai,
             'bulanList'    => $bulanList,
             'bulan'        => $bulan,
+            'tanggal'      => $tanggal,
+            'mingguList'   => $mingguList,
+            'minggu'       => $minggu,
+            'semua'        => $request->string('semua') === '1',
             'kertas'       => PdfService::kertas($request->string('kertas')),
+            'orientasi'    => PdfService::orientasi($request->string('orientasi'), self::ORIENTASI_BAWAAN[$jenis]),
         ];
     }
 
@@ -159,6 +194,8 @@ final class RekapController extends Controller
             'ringkas' => RekapService::ringkas($f['kelas'], $f['semester'], $f['dari'], $f['sampai'])
                 + ['cabut' => RekapService::cabutTerbanyak($f['kelas'], $f['semester'], $f['dari'], $f['sampai'])],
             'matriks' => RekapService::matriks($f['kelas'], $f['semester'], $f['bulan']),
+            'harian'   => RekapService::harian($f['kelas'], $f['semester'], $f['tanggal'], $f['semua']),
+            'mingguan' => RekapService::mingguan($f['kelas'], $f['semester'], $f['minggu']),
             default   => ['cabut' => RekapService::cabutTerbanyak($f['kelas'], $f['semester'], $f['dari'], $f['sampai'])],
         };
     }
@@ -192,6 +229,7 @@ final class RekapController extends Controller
             'dari'         => $dari,
             'sampai'       => $sampai,
             'kertas'       => PdfService::kertas($request->string('kertas')),
+            'orientasi'    => PdfService::orientasi($request->string('orientasi'), 'portrait'),
         ];
     }
 

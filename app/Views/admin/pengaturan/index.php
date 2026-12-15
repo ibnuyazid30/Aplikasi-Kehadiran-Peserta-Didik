@@ -8,6 +8,7 @@ $v = static fn (string $key) => (string) old($key, (string) ($p[$key] ?? ''));
 $adaPwGuru = ($p['password_default_guru_hash'] ?? '') !== '';
 $adaPwSek = ($p['password_default_sekretaris_hash'] ?? '') !== '';
 $logo = (string) ($p['logo_sekolah'] ?? '');
+$logoPemda = (string) ($p['logo_pemda'] ?? '');
 ?>
 <h1 class="h4 mb-3">Pengaturan Sekolah</h1>
 <form method="post" action="<?= e(url('/admin/pengaturan')) ?>" enctype="multipart/form-data" novalidate data-form-wajib>
@@ -15,8 +16,20 @@ $logo = (string) ($p['logo_sekolah'] ?? '');
     <div class="row g-3">
         <div class="col-12 col-xl-6">
             <div class="card shadow-sm h-100">
-                <div class="card-header fw-semibold">Identitas Sekolah</div>
+                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Identitas Sekolah &amp; Kop Cetak</span>
+                    <a href="<?= e(url('/admin/pengaturan/kop')) ?>" target="_blank" rel="noopener"
+                       class="btn btn-sm btn-outline-secondary">Pratinjau Kop (PDF)</a>
+                </div>
                 <div class="card-body">
+                    <div class="mb-3">
+                        <label for="kop_instansi" class="form-label">Baris Instansi di Atas Nama Sekolah</label>
+                        <textarea id="kop_instansi" name="kop_instansi" rows="2" maxlength="500"
+                                  placeholder="PEMERINTAH PROVINSI ...&#10;DINAS PENDIDIKAN"
+                                  class="form-control<?= invalid($errors, 'kop_instansi') ?>"><?= e($v('kop_instansi')) ?></textarea>
+                        <div class="form-text">Satu baris per baris kop (maks. 5 baris), boleh dikosongkan.</div>
+                        <?= feedback($errors, 'kop_instansi') ?>
+                    </div>
                     <div class="mb-3">
                         <label for="nama_sekolah" class="form-label">Nama Sekolah <span class="text-danger">*</span></label>
                         <input type="text" id="nama_sekolah" name="nama_sekolah" maxlength="150" required
@@ -25,8 +38,10 @@ $logo = (string) ($p['logo_sekolah'] ?? '');
                     </div>
                     <div class="mb-3">
                         <label for="alamat_sekolah" class="form-label">Alamat</label>
-                        <textarea id="alamat_sekolah" name="alamat_sekolah" rows="2" maxlength="255"
+                        <textarea id="alamat_sekolah" name="alamat_sekolah" rows="4" maxlength="500"
+                                  placeholder="Jalan ..., Kelurahan ...&#10;Kecamatan ..., Kota ... Kode Pos&#10;Telp. ...&#10;Pos-el: ..., Laman: ..."
                                   class="form-control<?= invalid($errors, 'alamat_sekolah') ?>"><?= e($v('alamat_sekolah')) ?></textarea>
+                        <div class="form-text">Satu baris per baris kop (maks. 5 baris): alamat, telepon, pos-el, laman.</div>
                         <?= feedback($errors, 'alamat_sekolah') ?>
                     </div>
                     <div class="row g-2 mb-3">
@@ -43,8 +58,24 @@ $logo = (string) ($p['logo_sekolah'] ?? '');
                             <?= feedback($errors, 'kepala_sekolah_nip') ?>
                         </div>
                     </div>
+                    <div class="mb-3">
+                        <label for="logo_pemda" class="form-label">Logo Pemerintah Daerah (kiri kop)</label>
+                        <?php if ($logoPemda !== ''): ?>
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <img src="<?= e(url('/admin/pengaturan/logo-pemda')) ?>" alt="Logo pemerintah daerah" class="border rounded" style="max-height:64px;max-width:120px">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="hapus_logo_pemda" value="1" id="hapus_logo_pemda">
+                                    <label class="form-check-label small" for="hapus_logo_pemda">Hapus logo</label>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <input type="file" id="logo_pemda" name="logo_pemda" accept="image/png,image/jpeg"
+                               class="form-control<?= invalid($errors, 'logo_pemda') ?>">
+                        <div class="form-text">PNG atau JPG, maksimal 1 MB. Boleh dikosongkan.</div>
+                        <?= feedback($errors, 'logo_pemda') ?>
+                    </div>
                     <div class="mb-1">
-                        <label for="logo" class="form-label">Logo Sekolah</label>
+                        <label for="logo" class="form-label">Logo Sekolah (kanan kop)</label>
                         <?php if ($logo !== ''): ?>
                             <div class="d-flex align-items-center gap-3 mb-2">
                                 <img src="<?= e(url('/logo')) ?>" alt="Logo sekolah" class="border rounded" style="max-height:64px;max-width:120px">

@@ -61,7 +61,9 @@ Semester arsip 2025/2026 Genap berisi kelas X-1 (wali Siti) dan X-2 (wali Agus).
 | ADM-13 | Jam tumpang tindih | Atur jam ke-2 mulai sebelum jam ke-1 selesai. | Ditolak. | |
 | ADM-14 | Jadwal bentrok | Jadwal → pasang guru yang sama di 2 kelas pada hari dan jam yang sama. | Ditolak (bentrok). Guru hanya bisa dipilih untuk mapel yang diampunya. | |
 | ADM-15 | Wali kelas ganda | Kelas → jadikan satu guru wali di 2 kelas pada semester yang sama. | Ditolak. | |
-| ADM-16 | Pengaturan sekolah | Ubah nama sekolah, unggah logo PNG < 1 MB; coba unggah file bukan gambar atau > 1 MB. | Logo valid tersimpan dengan nama acak dan tampil di kop PDF/halaman login; file tidak valid ditolak. | |
+| ADM-16 | Pengaturan sekolah | Ubah nama sekolah, unggah logo PNG < 1 MB; coba unggah file bukan gambar atau > 1 MB. | Logo valid tersimpan dengan nama acak dan tampil di kop PDF; file tidak valid ditolak. | |
+| ADM-17 | Salin jam pelajaran & menu aktif | Jam Pelajaran: ubah Senin menjadi 9 jam, **Salin ke → Selasa**; lalu pilih 6 hari dan **Salin ke → Semua hari lain**; klik Simpan. Buka juga **Rekap per Mapel**. | Konfirmasi "Timpa jam … dengan jam Senin?" muncul hanya bila hari tujuan berisi jam berbeda; jumlah jam dan semua jam Selasa s.d. Sabtu sama dengan Senin; Sabtu hanya ada di pilihan bila 6 hari; belum tersimpan sebelum Simpan (validasi server tetap berlaku). Tombol Salin tidak ada di semester Arsip. Di menu hanya **Rekap per Mapel** yang tersorot (bukan juga Rekap Kehadiran). | |
+| ADM-18 | Kop cetak | Pengaturan Sekolah: isi Baris Instansi 2 baris, Alamat 4 baris, unggah Logo Pemerintah Daerah dan Logo Sekolah, simpan, klik **Pratinjau Kop (PDF)**; cetak satu rekap. Coba Baris Instansi 6 baris; hapus logo pemda. | Kop: logo pemda kiri, logo sekolah kanan, baris instansi, nama sekolah tebal, baris alamat, garis ganda; sama di pratinjau dan rekap. 6 baris ditolak ("maksimal 5 baris"). Logo pemda dihapus → kolom kiri kosong, teks tetap di tengah. | |
 
 ## C. Semester dan kenaikan kelas
 
@@ -112,6 +114,7 @@ muncul (tahun ajaran berganti).
 | GUR-05 | Batas edit | Coba ubah input milik sendiri yang lebih lama dari batas hari di Pengaturan (bawaan 3 hari). | Ditolak. | |
 | GUR-06 | Tanggal yang bukan hari jadwal | Buka slot Selasa dengan tanggal Rabu. | Ditolak (404). | |
 | GUR-07 | Riwayat & rekap per mapel | Riwayat Input; Rekap per Mapel Fisika X-1. | Riwayat menampilkan input milik guru; rekap per mapel memuat jumlah C per siswa, PDF bisa dicetak. | |
+| GUR-08 | Salin ke jam berikutnya | Login budisantoso, Jadwal Mengajar Selasa 15/12. Isi Jam ke-5 XI-2: satu siswa C (keterangan "Ke kantin"), satu A. Kembali ke dashboard, klik **Salin dari Jam ke-5** di kartu Jam ke-6 (Diisi Sekretaris), lalu Simpan. Coba juga `?salin=1` pada jam ke-1, pada jam yang sudah diisi Guru, dan pada jam yang jam sebelumnya milik guru lain. | Sebelum Jam ke-5 diisi tidak ada tombol salin. Form Jam ke-6 terisi C + keterangan dan A dengan info "Data awal disalin dari Jam ke-5"; setelah Simpan status "Sudah diisi Guru", data sama dengan Jam ke-5, tombol salin hilang. Kasus lain: form biasa + peringatan "Data tidak disalin: …". | |
 
 ## F. Sekretaris Kelas
 
@@ -135,6 +138,9 @@ muncul (tahun ajaran berganti).
 | REK-05 | Statistik: ekspor & grafik | Unduh CSV tiap tabel; Cetak Laporan PDF A4/F4; ubah periode tren. | CSV terbuka benar di Excel (pemisah `;`); PDF memuat tabel dan grafik. | |
 | REK-06 | Riwayat siswa | Statistik → Rekap Absensi → klik nama di "Alpa Terbanyak". | Riwayat ketidakhadiran harian dan per jam siswa tersebut. | |
 | REK-07 | Cache statistik | Buka Statistik, isi kehadiran satu kelas, buka Statistik lagi. | Angka langsung berubah (cache dihapus saat input). | |
+| REK-08 | Rekap harian | Rekap Kehadiran → **Rekap Harian**, kelas XI-1, tanggal 14 Oktober 2026; centang **Tampilkan semua siswa**; Cetak PDF. Pilih juga 17 Agustus 2026. | Kolom jam ke-1…8 berisi jam & kode mapel; Anisa & Bagus S di semua jam (Status Harian S), Intan I, Kevin hanya C di jam 8 (Status Harian kosong, Jml Jam 1); keterangan sama digabung "(harian, jam 1–8)"; baris Jumlah 3,3,…,4. Bawaan hanya 4 siswa itu; dicentang → 8 siswa. 17 Agustus: pesan hari libur. Jam yang belum diisi tampil "–" abu-abu. PDF portrait sama dengan layar. | |
+| REK-09 | Rekap mingguan | **Rekap Mingguan**, XI-1, "Minggu ke-14: 12–16 Oktober 2026"; Cetak PDF A4 dan F4. Pilih minggu ke-6 (17–21 Agustus). Bandingkan dengan Rekap Ringkas periode 12–16 Oktober. | Senin–Jumat, tiap hari kolom jam (dengan kode mapel) + Hr; total jam S/I/A/D/C dan hari tidak hadir per siswa sama dengan Rekap Ringkas periode yang sama. Minggu ke-6: Senin 17/8 diarsir "Libur". PDF landscape 1 halaman, kolom rata. Wali Kelas lain (Agus) membuka XI-1 → 403. | |
+| REK-10 | Orientasi PDF | Di tiap tab Rekap Kehadiran, Rekap per Mapel, Cetak PDF (Guru/Siswa/Akun), dan Statistik lihat pilihan **Orientasi**. Di tab Matriks pilih Portrait lalu Cetak PDF; ulangi Landscape. Ubah URL PDF menjadi `orientasi=salah`. Buka Pratinjau Kop dengan `?orientasi=landscape`. | Terpilih bawaan: Landscape untuk Ringkas, Mingguan, Matriks; Portrait untuk Harian, Cabut, Mapel, Cetak, Statistik. Saat tabel yang disarankan landscape diubah ke Portrait muncul "Tabel ini disarankan landscape." PDF mengikuti pilihan; tabel Matriks/Mingguan portrait dikecilkan dan tetap muat 1 halaman. `salah` → orientasi bawaan. Pratinjau Kop tetap portrait. | |
 
 ## H. Keamanan dan server
 

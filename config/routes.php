@@ -137,6 +137,8 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], f
     // Sistem
     $r->get('/pengaturan', [PengaturanController::class, 'edit']);
     $r->post('/pengaturan', [PengaturanController::class, 'update']);
+    $r->get('/pengaturan/kop', [PengaturanController::class, 'pratinjauKop']);
+    $r->get('/pengaturan/logo-pemda', [PengaturanController::class, 'logoPemda']);
     $r->get('/akun', [AkunController::class, 'index']);
     $r->post('/akun/{id:\d+}/reset', [AkunController::class, 'reset']);
     $r->post('/akun/{id:\d+}/status', [AkunController::class, 'status']);
