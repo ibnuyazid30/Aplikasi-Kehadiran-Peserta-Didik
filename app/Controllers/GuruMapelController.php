@@ -41,10 +41,15 @@ final class GuruMapelController extends KehadiranBaseController
             $tanggal = today();
         }
 
+        $alasanTanggal = KehadiranService::alasanTanggalDitolak(['semester_id' => $semester['id']], $tanggal);
         $slot = [];
         foreach (KehadiranService::jadwalGuruHari((int) Auth::guruId(), (int) $semester['id'], $tanggal) as $j) {
             $sesi = SesiKehadiran::cari((int) $j['kelas_id'], $tanggal, 'per_jam', (int) $j['jam_ke']);
-            $slot[] = ['jadwal' => $j, 'sesi' => $sesi, 'status' => self::statusSlot($sesi)];
+            $salinDari = null;
+            if ($alasanTanggal === null && self::sumberSalin(['id' => $j['kelas_id']], $tanggal, (int) $j['jam_ke'], $sesi)[0] !== null) {
+                $salinDari = (int) $j['jam_ke'] - 1;
+            }
+            $slot[] = ['jadwal' => $j, 'sesi' => $sesi, 'status' => self::statusSlot($sesi), 'salinDari' => $salinDari];
         }
 
         return $this->view('guru/jadwal', [
@@ -54,7 +59,7 @@ final class GuruMapelController extends KehadiranBaseController
             'minTanggal'    => $minTanggal,
             'batas'         => $batas,
             'pesanTanggal'  => $pesanTanggal,
-            'alasanTanggal' => KehadiranService::alasanTanggalDitolak(['semester_id' => $semester['id']], $tanggal),
+            'alasanTanggal' => $alasanTanggal,
             'slot'          => $slot,
         ]);
     }
@@ -64,12 +69,24 @@ final class GuruMapelController extends KehadiranBaseController
         [$jadwal, $kelas, $tanggal] = $this->konteks($request, (int) $jadwal);
         $sub = e(tanggal_indo($tanggal, true)) . ' &middot; Jam ke-' . (int) $jadwal['jam_ke']
             . ' (' . e(substr($jadwal['jam_mulai'], 0, 5) . '–' . substr($jadwal['jam_selesai'], 0, 5)) . ') &middot; ' . e($jadwal['mapel']);
-        return $this->tampilkanForm($kelas, $tanggal, 'per_jam', (int) $jadwal['jam_ke'], 'guru_mapel', [
+        $opsi = [
             'judul'    => 'Kehadiran ' . $kelas['nama'],
             'subjudul' => $sub,
             'aksi'     => url('/mengajar/jadwal/' . (int) $jadwal['id']),
             'kembali'  => url('/mengajar', ['tanggal' => $tanggal]),
-        ]);
+        ];
+        // ?salin=1: data awal form diambil dari jam sebelumnya (belum disimpan sampai guru menekan Simpan).
+        if ($request->string('salin') === '1') {
+            $jamKe = (int) $jadwal['jam_ke'];
+            $tujuan = SesiKehadiran::cari((int) $kelas['id'], $tanggal, 'per_jam', $jamKe);
+            [$sumber, $alasan] = self::sumberSalin($kelas, $tanggal, $jamKe, $tujuan);
+            if ($sumber !== null) {
+                $opsi['salin'] = ['jam_ke' => $jamKe - 1, 'catatan' => SesiKehadiran::catatan((int) $sumber['id'])];
+            } else {
+                $opsi['pesanSalin'] = 'Data tidak disalin: ' . $alasan;
+            }
+        }
+        return $this->tampilkanForm($kelas, $tanggal, 'per_jam', (int) $jadwal['jam_ke'], 'guru_mapel', $opsi);
     }
 
     public function simpanIsi(Request $request, string $jadwal): Response
@@ -119,6 +136,33 @@ final class GuruMapelController extends KehadiranBaseController
             'admin'      => 'Dikoreksi Admin',
             default      => 'Diisi',
         };
+    }
+
+    /**
+     * Sesi jam sebelumnya yang boleh disalin ke slot jam ke-$jamKe milik guru yang login.
+     * Syarat: slot tujuan belum diisi / baru diisi Sekretaris; jam ke-($jamKe-1) di kelas yang sama
+     * juga jadwal guru ini dan sudah diisi (oleh siapa pun).
+     *
+     * @return array{0: ?array, 1: ?string} [sesi sumber, alasan bila tidak bisa]
+     */
+    public static function sumberSalin(array $kelas, string $tanggal, int $jamKe, ?array $sesiTujuan): array
+    {
+        if ($sesiTujuan !== null && $sesiTujuan['peran_pengisi'] !== 'sekretaris') {
+            return [null, 'Jam ke-' . $jamKe . ' sudah berstatus "' . self::statusSlot($sesiTujuan) . '".'];
+        }
+        $sebelum = $jamKe - 1;
+        if ($sebelum < 1) {
+            return [null, 'Tidak ada jam pelajaran sebelum Jam ke-' . $jamKe . '.'];
+        }
+        $jadwalSebelum = KehadiranService::jadwalKelasHari($kelas, $tanggal)[$sebelum] ?? null;
+        if ($jadwalSebelum === null || (int) $jadwalSebelum['guru_id'] !== (int) Auth::guruId()) {
+            return [null, 'Jam ke-' . $sebelum . ' di kelas ini bukan jadwal mengajar Anda.'];
+        }
+        $sumber = SesiKehadiran::cari((int) $kelas['id'], $tanggal, 'per_jam', $sebelum);
+        if ($sumber === null) {
+            return [null, 'Jam ke-' . $sebelum . ' belum diisi.'];
+        }
+        return [$sumber, null];
     }
 
     // -----------------------------------------------------------------

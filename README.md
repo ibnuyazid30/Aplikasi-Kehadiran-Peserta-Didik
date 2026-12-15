@@ -466,6 +466,12 @@ menyalin jumlah jam serta jam mulai/selesai ke hari tertentu atau **Semua hari l
 seperlunya (mis. Jumat lebih pendek), kemudian klik **Simpan Jam Pelajaran**. Penyalinan belum
 tersimpan sebelum tombol Simpan ditekan.
 
+**Salin kehadiran ke jam berikutnya (Guru Mapel).** Di Jadwal Mengajar, bila seorang guru mengajar
+dua jam berurutan di kelas yang sama (mis. Biologi XI-2 jam ke-3 dan ke-4) dan jam sebelumnya sudah
+diisi, kartu jam berikutnya menampilkan **Salin dari Jam ke-n**. Tombol ini membuka form jam tersebut
+dengan status S/I/A/D/C dan keterangan dari jam sebelumnya; periksa lalu klik **Simpan**. Tombol hanya
+muncul bila jam tujuan belum diisi atau baru diisi Sekretaris.
+
 **Rekap Kehadiran** (Admin semua kelas, Wali Kelas kelasnya sendiri) punya tab **Rekap Ringkas**,
 **Rekap Harian** (satu tanggal: jam ke-1…n beserta jam & mapel, status harian, jumlah jam dan
 keterangan; bawaannya hanya siswa yang tidak hadir), **Rekap Mingguan** (Senin s.d. Jumat/Sabtu,

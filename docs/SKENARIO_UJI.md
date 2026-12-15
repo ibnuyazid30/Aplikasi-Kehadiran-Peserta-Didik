@@ -114,6 +114,7 @@ muncul (tahun ajaran berganti).
 | GUR-05 | Batas edit | Coba ubah input milik sendiri yang lebih lama dari batas hari di Pengaturan (bawaan 3 hari). | Ditolak. | |
 | GUR-06 | Tanggal yang bukan hari jadwal | Buka slot Selasa dengan tanggal Rabu. | Ditolak (404). | |
 | GUR-07 | Riwayat & rekap per mapel | Riwayat Input; Rekap per Mapel Fisika X-1. | Riwayat menampilkan input milik guru; rekap per mapel memuat jumlah C per siswa, PDF bisa dicetak. | |
+| GUR-08 | Salin ke jam berikutnya | Login budisantoso, Jadwal Mengajar Selasa 15/12. Isi Jam ke-5 XI-2: satu siswa C (keterangan "Ke kantin"), satu A. Kembali ke dashboard, klik **Salin dari Jam ke-5** di kartu Jam ke-6 (Diisi Sekretaris), lalu Simpan. Coba juga `?salin=1` pada jam ke-1, pada jam yang sudah diisi Guru, dan pada jam yang jam sebelumnya milik guru lain. | Sebelum Jam ke-5 diisi tidak ada tombol salin. Form Jam ke-6 terisi C + keterangan dan A dengan info "Data awal disalin dari Jam ke-5"; setelah Simpan status "Sudah diisi Guru", data sama dengan Jam ke-5, tombol salin hilang. Kasus lain: form biasa + peringatan "Data tidak disalin: …". | |
 
 ## F. Sekretaris Kelas
 

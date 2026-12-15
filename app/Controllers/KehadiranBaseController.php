@@ -34,7 +34,8 @@ abstract class KehadiranBaseController extends Controller
     /**
      * Menampilkan form harian / per jam.
      *
-     * @param array $opsi judul, subjudul, aksi, kembali, tampilNis, tanggalForm, maksTanggal
+     * @param array $opsi judul, subjudul, aksi, kembali, tampilNis, tanggalForm, maksTanggal,
+     *                    salin (['jam_ke' => n, 'catatan' => [..]] data awal disalin dari jam lain), pesanSalin
      */
     protected function tampilkanForm(array $kelas, string $tanggal, string $jenis, int $jamKe, string $peran, array $opsi): Response
     {
@@ -42,6 +43,12 @@ abstract class KehadiranBaseController extends Controller
         $jadwal = $jenis === 'per_jam' ? (KehadiranService::jadwalKelasHari($kelas, $tanggal)[$jamKe] ?? null) : null;
         $data = KehadiranService::dataForm($kelas, $tanggal, $jenis, $jamKe);
         $readOnly = $alasanTanggal ?? KehadiranService::alasanReadOnly($peran, $jenis, $tanggal, $data['sesi'], $jadwal);
+        $salinDari = null;
+        if ($readOnly === null && isset($opsi['salin'])) {
+            $data['catatan'] = $opsi['salin']['catatan'];
+            $data['sumber'] = 'salin';
+            $salinDari = (int) $opsi['salin']['jam_ke'];
+        }
 
         return $this->view('kehadiran/form', [
             'title'       => $opsi['judul'],
@@ -59,6 +66,8 @@ abstract class KehadiranBaseController extends Controller
             'tampilNis'   => $opsi['tampilNis'] ?? true,
             'tanggalForm' => $opsi['tanggalForm'] ?? null,
             'maksTanggal' => $opsi['maksTanggal'] ?? today(),
+            'salinDari'   => $salinDari,
+            'pesanSalin'  => $opsi['pesanSalin'] ?? null,
         ]);
     }
 
