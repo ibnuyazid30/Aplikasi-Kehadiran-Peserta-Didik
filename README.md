@@ -473,9 +473,23 @@ tersimpan sebelum tombol Simpan ditekan.
 kelasnya di semester yang dipilih, dengan mapel dan guru siapa pun. **Guru Mapel** bisa mengisi slot
 kosong di kelas mana pun dengan dirinya sendiri (mapel yang ia ampu) serta mengubah/menghapus slot
 miliknya; slot guru lain tampil hanya baca. Validasinya sama dengan Admin (mapel diampu, bentrok
-jam, jumlah jam, slot yang sudah ada kehadirannya terkunci). Bila slot diubah orang lain sejak
+jam, jumlah jam, perubahan jadwal di tengah semester). Bila slot diubah orang lain sejak
 halaman dibuka, penyimpanan slot itu ditolak dengan permintaan muat ulang. Jam Pelajaran tetap
 diatur Admin. Setiap penyimpanan tercatat di audit log.
+
+**Perubahan jadwal di tengah semester (jadwal mingguan).** Di semester **Draft** (dan semester
+Aktif yang belum dimulai) perubahan jadwal langsung berlaku. Di semester **Aktif** yang sedang
+berjalan, perubahan berlaku mulai **Senin minggu depan**; minggu ini tetap memakai jadwal lama
+sampai hari Minggu (di grid tampil "Minggu ini: … — Berubah mulai Senin, …"). Data kehadiran yang
+sudah diisi tetap tersimpan dengan jadwal lamanya. Slot yang belum pernah diisi kehadirannya
+(mis. salah input atau perubahan yang belum berlaku) langsung berubah. Perubahan yang belum
+berlaku bisa diubah lagi atau dibatalkan dengan memilih kembali isi minggu ini. Setelah slot lama
+berakhir, kehadirannya tidak bisa diubah Guru Mapel atau Sekretaris; Wali Kelas dan Admin tetap
+bisa mengoreksi. Jadwal Hari Ini, input kehadiran, rekap (harian, mingguan, matriks, per mapel),
+dan statistik memakai jadwal yang berlaku pada tanggalnya; salin jadwal ke semester baru memakai
+jadwal terakhir. Bila semester berakhir sebelum Senin depan, jadwal tidak bisa diubah lagi.
+Contoh: Budi pindah dari Senin jam 1–2 ke Kamis jam 6–7 → kosongkan/ganti Senin 1–2 dan isi
+Kamis 6–7; keduanya berlaku Senin depan, Senin lalu tetap tercatat jam Budi.
 
 **Salin kehadiran ke jam berikutnya (Guru Mapel).** Di Jadwal Mengajar, bila seorang guru mengajar
 dua jam berurutan di kelas yang sama (mis. Biologi XI-2 jam ke-3 dan ke-4) dan jam sebelumnya sudah
@@ -599,7 +613,9 @@ Skrip ini berurutan: backup database ke `/var/backups/kehadiran/NAMADB-TANGGAL-J
 struktur database → mengatur ulang hak akses folder → reload PHP-FPM dan web server. Bila satu
 langkah gagal, skrip berhenti (backup gagal = kode tidak disentuh). `schema.sql` **tidak pernah**
 dijalankan oleh skrip ini; penyesuaian struktur hanya berupa `ALTER` kecil yang aman diulang dan
-tidak menghapus data (saat ini: jenis import `kelas` pada `import_log.jenis`).
+tidak menghapus data (saat ini: jenis import `kelas` pada `import_log.jenis`; kolom
+`berlaku_mulai`/`berlaku_sampai` pada `jadwal` dan penggantian unique key jadwal dengan index biasa,
+jadwal lama tetap berlaku sepanjang semester).
 Folder lain: tambahkan `--dir=FOLDER`. Log ada di `/var/log/kehadiran-install.log`.
 
 **Pembaruan manual** (backup dulu, lihat di bawah):
@@ -616,6 +632,13 @@ Pada pembaruan manual, jalankan juga penyesuaian struktur database (aman diulang
 
 ```bash
 sudo mysql kehadiran -e "ALTER TABLE import_log MODIFY jenis ENUM('guru','siswa','mapel','kelas') NOT NULL"
+```
+
+Dan, sekali saja bila kolom `berlaku_mulai` belum ada di tabel `jadwal` (cek dengan
+`sudo mysql kehadiran -e "SHOW COLUMNS FROM jadwal LIKE 'berlaku%'"`):
+
+```bash
+sudo mysql kehadiran -e "ALTER TABLE jadwal ADD COLUMN berlaku_mulai DATE NULL AFTER guru_id, ADD COLUMN berlaku_sampai DATE NULL AFTER berlaku_mulai, ADD KEY idx_jadwal_slot_kelas (semester_id, kelas_id, hari, jam_ke), ADD KEY idx_jadwal_slot_guru (semester_id, guru_id, hari, jam_ke), DROP INDEX uk_jadwal_kelas, DROP INDEX uk_jadwal_guru"
 ```
 
 **Backup database** (setiap hari disarankan; simpan salinannya di luar server):

@@ -205,6 +205,8 @@ final class StatistikService
                     SELECT j.kelas_id, ef.t AS tanggal, j.jam_ke, j.id AS jadwal_id, j.guru_id, j.mapel_id
                       FROM ef
                       JOIN jadwal j ON j.semester_id = :c_s3 AND j.hari = WEEKDAY(ef.t) + 1
+                       AND (j.berlaku_mulai IS NULL OR j.berlaku_mulai <= ef.t)
+                       AND (j.berlaku_sampai IS NULL OR j.berlaku_sampai >= ef.t)
                       JOIN kls ON kls.id = j.kelas_id
                       JOIN jam_pelajaran jp ON jp.semester_id = j.semester_id AND jp.hari = j.hari AND jp.jam_ke = j.jam_ke
                      WHERE ef.t < :c_today OR jp.jam_selesai <= :c_now

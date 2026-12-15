@@ -9,6 +9,7 @@ use App\Core\Database;
 use App\Core\HttpException;
 use App\Models\AuditLog;
 use App\Models\HariLibur;
+use App\Models\Jadwal;
 use App\Models\JamPelajaran;
 use App\Models\Pengaturan;
 use App\Models\Semester;
@@ -96,7 +97,7 @@ final class KehadiranService
     }
 
     /**
-     * Slot jadwal kelas pada hari dari tanggal, dengan mapel, guru, jam: [jam_ke => row].
+     * Slot jadwal kelas yang berlaku pada tanggal (hari & rentang berlaku), dengan mapel, guru, jam: [jam_ke => row].
      */
     public static function jadwalKelasHari(array $kelas, string $tanggal): array
     {
@@ -107,9 +108,9 @@ final class KehadiranService
                JOIN mapel m ON m.id = j.mapel_id
                JOIN guru g ON g.id = j.guru_id
                JOIN jam_pelajaran jp ON jp.semester_id = j.semester_id AND jp.hari = j.hari AND jp.jam_ke = j.jam_ke
-              WHERE j.kelas_id = :k AND j.hari = :h
+              WHERE j.kelas_id = :k AND j.hari = :h AND ' . Jadwal::sqlBerlaku('j', 't1', 't2') . '
               ORDER BY j.jam_ke',
-            ['k' => (int) $kelas['id'], 'h' => self::hari($tanggal)]
+            ['k' => (int) $kelas['id'], 'h' => self::hari($tanggal), 't1' => $tanggal, 't2' => $tanggal]
         ) as $row) {
             $hasil[(int) $row['jam_ke']] = $row;
         }
@@ -117,7 +118,7 @@ final class KehadiranService
     }
 
     /**
-     * Slot jadwal seorang guru pada hari dari tanggal (semua kelas), urut jam.
+     * Slot jadwal seorang guru yang berlaku pada tanggal (semua kelas), urut jam.
      */
     public static function jadwalGuruHari(int $guruId, int $semesterId, string $tanggal): array
     {
@@ -128,9 +129,9 @@ final class KehadiranService
                JOIN kelas k ON k.id = j.kelas_id
                JOIN mapel m ON m.id = j.mapel_id
                JOIN jam_pelajaran jp ON jp.semester_id = j.semester_id AND jp.hari = j.hari AND jp.jam_ke = j.jam_ke
-              WHERE j.guru_id = :g AND j.semester_id = :s AND j.hari = :h
+              WHERE j.guru_id = :g AND j.semester_id = :s AND j.hari = :h AND ' . Jadwal::sqlBerlaku('j', 't1', 't2') . '
               ORDER BY j.jam_ke, k.nama',
-            ['g' => $guruId, 's' => $semesterId, 'h' => self::hari($tanggal)]
+            ['g' => $guruId, 's' => $semesterId, 'h' => self::hari($tanggal), 't1' => $tanggal, 't2' => $tanggal]
         );
     }
 
@@ -163,6 +164,15 @@ final class KehadiranService
     {
         if ($jenis === 'per_jam' && $jadwal === null) {
             return 'Tidak ada jadwal pelajaran pada jam ini.';
+        }
+        // Slot yang sudah berakhir (jadwal diganti mulai minggu berikutnya): kehadirannya tetap tersimpan
+        // dan hanya bisa dikoreksi Wali Kelas atau Admin.
+        if (
+            $jadwal !== null && in_array($peran, ['sekretaris', 'guru_mapel'], true)
+            && $jadwal['berlaku_sampai'] !== null && $jadwal['berlaku_sampai'] < today()
+        ) {
+            return 'Jadwal jam ini sudah berakhir pada ' . tanggal_indo($jadwal['berlaku_sampai'], true)
+                . ' karena jadwal pelajaran berubah; kehadirannya hanya bisa dikoreksi Wali Kelas atau Admin.';
         }
         switch ($peran) {
             case 'sekretaris':

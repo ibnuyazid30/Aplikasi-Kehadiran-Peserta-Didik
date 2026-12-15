@@ -10,6 +10,8 @@
  * @var bool   $wali        guru ini wali kelas terpilih
  * @var array<int, array<int, array>> $perHari
  * @var array<string, array> $grid
+ * @var array<string, array> $kini
+ * @var array $mode
  * @var array<string, string> $bentrok
  * @var list<array> $pasangan
  * @var list<int> $guruAktifIds
@@ -80,6 +82,8 @@ $semId = (int) $semester['id'];
         'kelasRow'     => $kelasRow,
         'perHari'      => $perHari,
         'grid'         => $grid,
+        'kini'         => $kini,
+        'mode'         => $mode,
         'bentrok'      => $bentrok,
         'pasangan'     => $pasangan,
         'guruAktifIds' => $guruAktifIds,
@@ -88,14 +92,14 @@ $semId = (int) $semester['id'];
         'bacaSaja'     => !$wali && $pasangan === [],
         'hanyaGuruId'  => $wali ? null : (int) $guru['id'],
         'keterangan'   => $wali
-            ? 'Guru yang sudah mengajar di kelas lain pada jam yang sama tidak bisa dipilih. Slot yang sudah memiliki data kehadiran terkunci.'
+            ? 'Guru yang sudah mengajar di kelas lain pada jam yang sama tidak bisa dipilih.'
             : 'Hanya slot kosong atau milik Anda yang bisa diubah. Jam yang bentrok dengan kelas lain tidak bisa dipilih.',
     ]) ?>
 <?php endif; ?>
 
 <?php if ($ringkasan !== []): ?>
     <div class="card shadow-sm mt-3">
-        <div class="card-header fw-semibold">Jam mengajar Anda di semester ini</div>
+        <div class="card-header fw-semibold">Jam mengajar Anda <?= $mode['mode'] === 'mingguan' ? 'mulai Senin, ' . e(tanggal_indo($mode['mulai'])) : 'di semester ini' ?></div>
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead class="table-light"><tr><th>Kelas</th><th>Mapel</th><th class="text-center">Jam / minggu</th></tr></thead>
