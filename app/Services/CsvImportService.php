@@ -19,7 +19,7 @@ use App\Models\User;
 use RuntimeException;
 
 /**
- * Import CSV guru, siswa, dan mata pelajaran.
+ * Import CSV guru, siswa, mata pelajaran, dan kelas.
  *
  * Alur: upload -> baca() -> pratinjau() (status per baris Baru/Update/Error)
  *       -> proses() (validasi ulang, hanya baris valid disimpan dalam satu transaksi).
@@ -36,9 +36,15 @@ final class CsvImportService
         'guru'  => ['nama', 'nip', 'email', 'username', 'kode_mapel_1', 'kode_mapel_2'],
         'siswa' => ['nama', 'jenis_kelamin', 'nis', 'nisn', 'kelas'],
         'mapel' => ['kode', 'nama'],
+        'kelas' => ['nama', 'tingkat', 'wali_kelas'],
     ];
 
-    public const LABEL = ['guru' => 'Guru', 'siswa' => 'Siswa', 'mapel' => 'Mata Pelajaran'];
+    public const LABEL = ['guru' => 'Guru', 'siswa' => 'Siswa', 'mapel' => 'Mata Pelajaran', 'kelas' => 'Kelas'];
+
+    /** Jenis import yang memakai semester tujuan. */
+    public const PAKAI_SEMESTER = ['siswa', 'kelas'];
+
+    private const ROMAWI = ['VII' => 7, 'VIII' => 8, 'IX' => 9, 'X' => 10, 'XI' => 11, 'XII' => 12];
 
     // -----------------------------------------------------------------
     // Membaca file
@@ -161,6 +167,7 @@ final class CsvImportService
             'guru'  => self::pratinjauGuru($baris),
             'siswa' => self::pratinjauSiswa($baris, $semester ?? throw new RuntimeException('Semester tujuan wajib dipilih.')),
             'mapel' => self::pratinjauMapel($baris),
+            'kelas' => self::pratinjauKelas($baris, $semester ?? throw new RuntimeException('Semester tujuan wajib dipilih.')),
             default => throw new RuntimeException('Jenis import tidak dikenal.'),
         };
     }
@@ -404,6 +411,148 @@ final class CsvImportService
         return $hasil;
     }
 
+    /**
+     * Kelas dicocokkan berdasarkan nama di semester tujuan (huruf besar/kecil diabaikan).
+     * Aturan 1 guru = wali 1 kelas per semester diperiksa terhadap keadaan akhir
+     * (database + semua baris valid di file), sehingga pertukaran wali antar kelas diperbolehkan.
+     */
+    private static function pratinjauKelas(array $baris, array $semester): array
+    {
+        $semesterId = (int) $semester['id'];
+        $kelasDb = [];
+        foreach (Kelas::bySemester($semesterId) as $k) {
+            $kelasDb[mb_strtolower($k['nama'])] = $k;
+        }
+        $hasil = [];
+        $namaDiFile = [];
+
+        foreach ($baris as $b) {
+            $d = $b['data'];
+            $r = self::baris($b['no'], $d);
+            $nama = $d['nama'] ?? '';
+            $target = $kelasDb[mb_strtolower($nama)] ?? null;
+            $nilai = [
+                'nama'          => $target['nama'] ?? $nama,
+                'tingkat'       => self::tingkat($d['tingkat'] ?? ''),
+                'wali_kelas_id' => null,
+                'wali_nama'     => null,
+            ];
+
+            if ($nama === '') {
+                $r['pesan'][] = 'Nama kelas wajib diisi.';
+            } elseif (mb_strlen($nama) > 30) {
+                $r['pesan'][] = 'Nama kelas maksimal 30 karakter.';
+            } elseif (isset($namaDiFile[mb_strtolower($nama)])) {
+                $r['pesan'][] = 'Nama kelas duplikat dengan baris ' . $namaDiFile[mb_strtolower($nama)] . '.';
+            }
+            if ($nama !== '') {
+                $namaDiFile[mb_strtolower($nama)] ??= $b['no'];
+            }
+            if ($nilai['tingkat'] === null) {
+                $r['pesan'][] = 'Tingkat harus 7–12 atau VII–XII.';
+            }
+
+            $wali = $d['wali_kelas'] ?? '';
+            if ($wali !== '') {
+                $guru = self::cariGuruWali($wali);
+                if ($guru === null) {
+                    $r['pesan'][] = 'Guru wali "' . $wali . '" tidak ditemukan (isi NIP, atau username bila NIP kosong).';
+                } elseif ($guru['status'] !== 'aktif') {
+                    $r['pesan'][] = 'Wali kelas harus guru yang aktif (' . $guru['nama'] . ' nonaktif).';
+                } else {
+                    $nilai['wali_kelas_id'] = (int) $guru['id'];
+                    $nilai['wali_nama'] = $guru['nama'];
+                }
+            } elseif ($target !== null && $target['wali_kelas_id'] !== null) {
+                $nilai['wali_kelas_id'] = (int) $target['wali_kelas_id']; // kosong = wali lama tetap
+                $nilai['wali_nama'] = $target['wali_nama'];
+            }
+
+            if ($target !== null) {
+                $r['status'] = 'update';
+                $r['target'] = $target;
+                $waliLama = $target['wali_kelas_id'] !== null ? (int) $target['wali_kelas_id'] : null;
+                if ($nilai['wali_kelas_id'] !== $waliLama && $nilai['wali_kelas_id'] !== null) {
+                    $r['peringatan'][] = 'Wali kelas diganti: ' . ($target['wali_nama'] ?? 'belum ada') . ' → ' . $nilai['wali_nama'] . '.';
+                }
+                if ($nilai['tingkat'] !== null && $nilai['tingkat'] !== (int) $target['tingkat']) {
+                    $r['peringatan'][] = 'Tingkat diganti: ' . romawi((int) $target['tingkat']) . ' → ' . romawi($nilai['tingkat']) . '.';
+                }
+                if ($nilai['tingkat'] === (int) $target['tingkat'] && $nilai['wali_kelas_id'] === $waliLama) {
+                    $r['peringatan'][] = 'Tidak ada perubahan.';
+                }
+            }
+            $r['nilai'] = $nilai;
+            $hasil[] = $r;
+        }
+
+        // Wali ganda pada keadaan akhir. Diulang karena baris yang menjadi error tidak disimpan
+        // sehingga kelasnya tetap memakai wali lama.
+        do {
+            $berubah = false;
+            $pemilik = []; // guru_id => ['kelas' => nama, 'baris' => ?int]
+            $diFile = [];
+            foreach ($hasil as $i => $h) {
+                if ($h['pesan'] === [] && $h['target'] !== null) {
+                    $diFile[(int) $h['target']['id']] = $i;
+                }
+            }
+            foreach ($kelasDb as $k) {
+                if ($k['wali_kelas_id'] !== null && !isset($diFile[(int) $k['id']])) {
+                    $pemilik[(int) $k['wali_kelas_id']] = ['kelas' => $k['nama'], 'baris' => null];
+                }
+            }
+            foreach ($hasil as $i => $h) {
+                $g = $h['nilai']['wali_kelas_id'];
+                if ($h['pesan'] !== [] || $g === null) {
+                    continue;
+                }
+                if (isset($pemilik[$g])) {
+                    $p = $pemilik[$g];
+                    $hasil[$i]['pesan'][] = $h['nilai']['wali_nama'] . ' sudah menjadi wali kelas ' . $p['kelas']
+                        . ($p['baris'] !== null ? ' (baris ' . $p['baris'] . ')' : ' di semester ini') . '.';
+                    $berubah = true;
+                    continue;
+                }
+                $pemilik[$g] = ['kelas' => $h['nilai']['nama'], 'baris' => $h['no']];
+            }
+        } while ($berubah);
+
+        return array_map(static fn ($h) => self::selesai($h), $hasil);
+    }
+
+    /**
+     * Tingkat 7–12 dari angka atau angka Romawi (VII–XII).
+     */
+    private static function tingkat(string $nilai): ?int
+    {
+        $nilai = strtoupper(trim($nilai));
+        if (preg_match('/^[0-9]{1,2}$/', $nilai)) {
+            $n = (int) $nilai;
+            return $n >= 7 && $n <= 12 ? $n : null;
+        }
+        return self::ROMAWI[$nilai] ?? null;
+    }
+
+    /**
+     * Guru wali dari NIP, atau dari username akun guru.
+     */
+    private static function cariGuruWali(string $kunci): ?array
+    {
+        $nip = preg_replace('/\s+/', '', $kunci) ?? '';
+        if (preg_match('/^[0-9]+$/', $nip)) {
+            $g = Guru::findByNip($nip);
+            if ($g !== null) {
+                return Guru::find((int) $g['id']);
+            }
+        }
+        $u = User::findByUsername(strtolower($kunci));
+        if ($u !== null && $u['tipe'] === 'guru' && $u['guru_id'] !== null) {
+            return Guru::find((int) $u['guru_id']);
+        }
+        return null;
+    }
+
     // -----------------------------------------------------------------
     // Proses
     // -----------------------------------------------------------------
@@ -415,7 +564,7 @@ final class CsvImportService
      */
     public static function proses(string $jenis, array $baris, string $namaFile, ?array $semester = null): array
     {
-        if ($jenis === 'siswa' && ($semester === null || $semester['status'] === 'arsip')) {
+        if (in_array($jenis, self::PAKAI_SEMESTER, true) && ($semester === null || $semester['status'] === 'arsip')) {
             throw new RuntimeException('Semester tujuan tidak valid atau sudah diarsipkan.');
         }
         $hasil = self::pratinjau($jenis, $baris, $semester);
@@ -431,6 +580,15 @@ final class CsvImportService
                     }
                 }
             }
+            if ($jenis === 'kelas') {
+                // Lepas dulu wali kelas yang akan diganti agar pertukaran wali tidak melanggar UNIQUE(semester_id, wali_kelas_id).
+                foreach ($hasil as $h) {
+                    if ($h['status'] === 'update' && $h['target']['wali_kelas_id'] !== null
+                        && (int) $h['target']['wali_kelas_id'] !== $h['nilai']['wali_kelas_id']) {
+                        Database::execute('UPDATE kelas SET wali_kelas_id = NULL WHERE id = :id', ['id' => (int) $h['target']['id']]);
+                    }
+                }
+            }
             foreach ($hasil as $h) {
                 if ($h['status'] === 'error') {
                     $gagal[] = $h;
@@ -440,6 +598,7 @@ final class CsvImportService
                     'mapel' => self::simpanMapel($h),
                     'guru'  => self::simpanGuru($h, $reservasi),
                     'siswa' => self::simpanSiswa($h, (int) $semester['id']),
+                    'kelas' => self::simpanKelas($h, (int) $semester['id']),
                 };
                 $n[$h['status'] === 'update' ? 'diperbarui' : 'berhasil']++;
             }
@@ -535,6 +694,16 @@ final class CsvImportService
             $id = Siswa::create($data);
         }
         AnggotaKelas::tetapkan($semesterId, $id, (int) $v['kelas_id']);
+    }
+
+    private static function simpanKelas(array $h, int $semesterId): void
+    {
+        $v = $h['nilai'];
+        if ($h['status'] === 'update') {
+            Kelas::update((int) $h['target']['id'], $h['target']['nama'], $v['tingkat'], $v['wali_kelas_id']);
+        } else {
+            Kelas::create($semesterId, $v['nama'], $v['tingkat'], $v['wali_kelas_id']);
+        }
     }
 
     // -----------------------------------------------------------------

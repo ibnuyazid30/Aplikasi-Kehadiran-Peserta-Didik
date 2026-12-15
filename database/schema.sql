@@ -346,7 +346,7 @@ CREATE TABLE kehadiran (
 CREATE TABLE import_log (
     id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id     INT UNSIGNED NOT NULL,
-    jenis       ENUM('guru','siswa','mapel') NOT NULL,
+    jenis       ENUM('guru','siswa','mapel','kelas') NOT NULL,
     nama_file   VARCHAR(255) NOT NULL,
     total_baris INT UNSIGNED NOT NULL DEFAULT 0,
     berhasil    INT UNSIGNED NOT NULL DEFAULT 0,

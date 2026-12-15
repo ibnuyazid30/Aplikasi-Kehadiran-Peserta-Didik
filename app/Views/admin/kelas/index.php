@@ -13,7 +13,10 @@ $arsip = $semester['status'] === 'arsip';
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <h1 class="h4 mb-0">Data Kelas</h1>
     <?php if (!$arsip): ?>
-        <a href="<?= e(url('/admin/semester/' . $semId . '/kelas/tambah')) ?>" class="btn btn-primary btn-sm">+ Tambah Kelas</a>
+        <div class="d-flex gap-2">
+            <a href="<?= e(url('/admin/import', ['jenis' => 'kelas', 'semester' => $semId])) ?>" class="btn btn-outline-primary btn-sm">Import CSV</a>
+            <a href="<?= e(url('/admin/semester/' . $semId . '/kelas/tambah')) ?>" class="btn btn-primary btn-sm">+ Tambah Kelas</a>
+        </div>
     <?php endif; ?>
 </div>
 
