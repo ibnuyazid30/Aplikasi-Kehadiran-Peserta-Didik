@@ -8,16 +8,22 @@ use App\Core\Auth;
 use App\Core\Request;
 use App\Core\Response;
 use App\Models\Jadwal;
+use App\Models\Kehadiran;
 use App\Models\Kelas;
 use App\Models\Semester;
 
 /**
- * Beranda: menampilkan identitas pengguna dan penugasan di semester aktif.
+ * Beranda. Admin mendapat Beranda Admin (tingkat pengisian & kehadiran hari ini);
+ * peran lain melihat identitas dan penugasan di semester aktif.
  */
 final class DashboardController extends Controller
 {
     public function index(Request $request): Response
     {
+        if (Auth::isAdmin()) {
+            return $this->admin();
+        }
+
         $user = Auth::user();
         $semester = Semester::aktif();
         $roles = Auth::roles();
@@ -37,6 +43,21 @@ final class DashboardController extends Controller
             'jumlahSiswaWali' => $kelasWali ? Kelas::jumlahSiswa((int) $kelasWali['id']) : 0,
             'kelasSekretaris' => $kelasSekretaris,
             'mengajar'        => $mengajar,
+        ]);
+    }
+
+    private function admin(): Response
+    {
+        $semester = Semester::aktif();
+        $sekarang = now();
+        $ringkasan = $semester !== null
+            ? Kehadiran::ringkasanHariIni($semester, $sekarang->format('Y-m-d'), $sekarang->format('H:i:s'))
+            : null;
+        return $this->view('dashboard/admin', [
+            'title'     => 'Beranda Admin',
+            'semester'  => $semester,
+            'ringkasan' => $ringkasan,
+            'sekarang'  => $sekarang,
         ]);
     }
 }

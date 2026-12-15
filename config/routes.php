@@ -8,6 +8,17 @@
 
 declare(strict_types=1);
 
+use App\Controllers\Admin\AkunController;
+use App\Controllers\Admin\GuruController;
+use App\Controllers\Admin\HariLiburController;
+use App\Controllers\Admin\JadwalController;
+use App\Controllers\Admin\JamPelajaranController;
+use App\Controllers\Admin\KelasController;
+use App\Controllers\Admin\KenaikanController;
+use App\Controllers\Admin\MapelController;
+use App\Controllers\Admin\PengaturanController;
+use App\Controllers\Admin\SemesterController;
+use App\Controllers\Admin\SiswaController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\PasswordController;
@@ -30,4 +41,85 @@ $router->group(['middleware' => ['auth']], function ($r) {
     $r->post('/ganti-password', [PasswordController::class, 'update']);
 
     $r->get('/', [DashboardController::class, 'index']);
+});
+
+// ---------------------------------------------------------------------
+// Publik: logo sekolah (dipakai di halaman login, kop, dan pengaturan)
+// ---------------------------------------------------------------------
+$router->get('/logo', [PengaturanController::class, 'logo']);
+
+// ---------------------------------------------------------------------
+// Admin
+// 'bukan_arsip' menolak aksi tulis bila {semester}/{kelas} milik semester arsip.
+// ---------------------------------------------------------------------
+$router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], function ($r) {
+    // Mata pelajaran
+    $r->get('/mapel', [MapelController::class, 'index']);
+    $r->get('/mapel/tambah', [MapelController::class, 'create']);
+    $r->post('/mapel', [MapelController::class, 'store']);
+    $r->get('/mapel/{id:\d+}/ubah', [MapelController::class, 'edit']);
+    $r->post('/mapel/{id:\d+}', [MapelController::class, 'update']);
+    $r->post('/mapel/{id:\d+}/hapus', [MapelController::class, 'destroy']);
+
+    // Guru
+    $r->get('/guru', [GuruController::class, 'index']);
+    $r->get('/guru/tambah', [GuruController::class, 'create']);
+    $r->post('/guru', [GuruController::class, 'store']);
+    $r->get('/guru/{id:\d+}/ubah', [GuruController::class, 'edit']);
+    $r->post('/guru/{id:\d+}', [GuruController::class, 'update']);
+    $r->post('/guru/{id:\d+}/hapus', [GuruController::class, 'destroy']);
+
+    // Siswa (semester lewat ?semester= / field semester; arsip dicek di controller)
+    $r->get('/siswa', [SiswaController::class, 'index']);
+    $r->get('/siswa/tambah', [SiswaController::class, 'create']);
+    $r->post('/siswa', [SiswaController::class, 'store']);
+    $r->get('/siswa/{id:\d+}/ubah', [SiswaController::class, 'edit']);
+    $r->post('/siswa/{id:\d+}', [SiswaController::class, 'update']);
+    $r->post('/siswa/{id:\d+}/hapus', [SiswaController::class, 'destroy']);
+
+    // Kelas per semester
+    $r->get('/kelas', [KelasController::class, 'index']);
+    $r->get('/semester/{semester:\d+}/kelas/tambah', [KelasController::class, 'create'], ['bukan_arsip']);
+    $r->post('/semester/{semester:\d+}/kelas', [KelasController::class, 'store'], ['bukan_arsip']);
+    $r->get('/kelas/{kelas:\d+}/ubah', [KelasController::class, 'edit'], ['bukan_arsip']);
+    $r->post('/kelas/{kelas:\d+}', [KelasController::class, 'update'], ['bukan_arsip']);
+    $r->post('/kelas/{kelas:\d+}/hapus', [KelasController::class, 'destroy'], ['bukan_arsip']);
+
+    // Jam pelajaran & jadwal
+    $r->get('/jam', [JamPelajaranController::class, 'index']);
+    $r->post('/semester/{semester:\d+}/jam', [JamPelajaranController::class, 'update'], ['bukan_arsip']);
+    $r->get('/jadwal', [JadwalController::class, 'index']);
+    $r->post('/jadwal/{kelas:\d+}', [JadwalController::class, 'update'], ['bukan_arsip']);
+
+    // Hari libur
+    $r->get('/hari-libur', [HariLiburController::class, 'index']);
+    $r->post('/hari-libur', [HariLiburController::class, 'store']);
+    $r->post('/hari-libur/{tanggal:[0-9-]+}/hapus', [HariLiburController::class, 'destroy']);
+
+    // Semester & wizard
+    $r->get('/semester', [SemesterController::class, 'index']);
+    $r->get('/semester/tambah', [SemesterController::class, 'create']);
+    $r->post('/semester', [SemesterController::class, 'store']);
+    $r->get('/semester/{semester:\d+}/ubah', [SemesterController::class, 'edit'], ['bukan_arsip']);
+    $r->post('/semester/{semester:\d+}', [SemesterController::class, 'update'], ['bukan_arsip']);
+    $r->post('/semester/{semester:\d+}/hapus', [SemesterController::class, 'destroy'], ['bukan_arsip']);
+    $r->get('/semester/{semester:\d+}/wizard', [SemesterController::class, 'wizard']);
+    $r->get('/semester/{semester:\d+}/salin', [SemesterController::class, 'salinForm'], ['bukan_arsip']);
+    $r->post('/semester/{semester:\d+}/salin', [SemesterController::class, 'salin'], ['bukan_arsip']);
+    $r->post('/semester/{semester:\d+}/aktifkan', [SemesterController::class, 'aktifkan'], ['bukan_arsip']);
+
+    // Kenaikan kelas ({asal} = kelas di semester sumber, sengaja bukan {kelas})
+    $r->get('/semester/{semester:\d+}/kenaikan', [KenaikanController::class, 'index'], ['bukan_arsip']);
+    $r->post('/semester/{semester:\d+}/kenaikan', [KenaikanController::class, 'simpan'], ['bukan_arsip']);
+    $r->get('/semester/{semester:\d+}/kenaikan/kelas/{asal:\d+}', [KenaikanController::class, 'perSiswa'], ['bukan_arsip']);
+    $r->post('/semester/{semester:\d+}/kenaikan/kelas/{asal:\d+}', [KenaikanController::class, 'simpanPerSiswa'], ['bukan_arsip']);
+    $r->get('/semester/{semester:\d+}/kenaikan/ringkasan', [KenaikanController::class, 'ringkasan'], ['bukan_arsip']);
+    $r->post('/semester/{semester:\d+}/kenaikan/proses', [KenaikanController::class, 'proses'], ['bukan_arsip']);
+
+    // Sistem
+    $r->get('/pengaturan', [PengaturanController::class, 'edit']);
+    $r->post('/pengaturan', [PengaturanController::class, 'update']);
+    $r->get('/akun', [AkunController::class, 'index']);
+    $r->post('/akun/{id:\d+}/reset', [AkunController::class, 'reset']);
+    $r->post('/akun/{id:\d+}/status', [AkunController::class, 'status']);
 });

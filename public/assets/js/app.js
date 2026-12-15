@@ -130,4 +130,56 @@
             }
         });
     });
+    // Batas jumlah centang: <div data-maks-centang="2"> berisi checkbox.
+    document.querySelectorAll('[data-maks-centang]').forEach(function (wadah) {
+        var maks = parseInt(wadah.getAttribute('data-maks-centang'), 10);
+        var kotak = wadah.querySelectorAll('input[type=checkbox]');
+        function perbarui() {
+            var jumlah = 0;
+            kotak.forEach(function (k) { if (k.checked) { jumlah++; } });
+            kotak.forEach(function (k) { k.disabled = !k.checked && jumlah >= maks; });
+        }
+        kotak.forEach(function (k) { k.addEventListener('change', perbarui); });
+        perbarui();
+    });
+
+    // Tampilkan/sembunyikan elemen berdasarkan nilai select/radio:
+    // <div data-tampil-jika="#id-select" data-nilai="a,b">
+    document.querySelectorAll('[data-tampil-jika]').forEach(function (el) {
+        var sumber = document.querySelectorAll(el.getAttribute('data-tampil-jika'));
+        var nilai = (el.getAttribute('data-nilai') || '').split(',');
+        function perbarui() {
+            var v = null;
+            sumber.forEach(function (s) {
+                if ((s.type === 'radio' || s.type === 'checkbox')) {
+                    if (s.checked) { v = s.value; }
+                } else {
+                    v = s.value;
+                }
+            });
+            var tampil = nilai.indexOf(String(v)) !== -1;
+            el.classList.toggle('d-none', !tampil);
+            if (!el.hasAttribute('data-biarkan-input')) {
+                el.querySelectorAll('input, select, textarea').forEach(function (i) { i.disabled = !tampil; });
+            }
+        }
+        sumber.forEach(function (s) { s.addEventListener('change', perbarui); });
+        perbarui();
+    });
+    // Jumlah jam per hari: baris jam ke-n di atas jumlah disembunyikan & dinonaktifkan.
+    document.querySelectorAll('select[data-jumlah-jam]').forEach(function (sel) {
+        var wadah = document.querySelector(sel.getAttribute('data-jumlah-jam'));
+        if (!wadah) { return; }
+        function perbarui() {
+            var n = parseInt(sel.value, 10) || 0;
+            wadah.querySelectorAll('[data-jam-ke]').forEach(function (tr) {
+                var tampil = parseInt(tr.getAttribute('data-jam-ke'), 10) <= n;
+                tr.classList.toggle('d-none', !tampil);
+                tr.querySelectorAll('input').forEach(function (i) { i.disabled = !tampil; });
+            });
+        }
+        sel.addEventListener('change', perbarui);
+        perbarui();
+    });
+
 })();
