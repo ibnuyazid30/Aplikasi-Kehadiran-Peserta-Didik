@@ -3,7 +3,10 @@
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h4 mb-0">Data Mata Pelajaran</h1>
-    <a href="<?= e(url('/admin/mapel/tambah')) ?>" class="btn btn-primary btn-sm">+ Tambah Mapel</a>
+    <div class="d-flex gap-2">
+        <a href="<?= e(url('/admin/import', ['jenis' => 'mapel'])) ?>" class="btn btn-outline-secondary btn-sm">Import CSV</a>
+        <a href="<?= e(url('/admin/mapel/tambah')) ?>" class="btn btn-primary btn-sm">+ Tambah Mapel</a>
+    </div>
 </div>
 <div class="card shadow-sm">
     <div class="table-responsive">

@@ -32,6 +32,7 @@ final class Menu
                     ['label' => 'Guru', 'url' => '/admin/guru', 'aktif' => '/admin/guru'],
                     ['label' => 'Mata Pelajaran', 'url' => '/admin/mapel', 'aktif' => '/admin/mapel'],
                     ['label' => 'Siswa', 'url' => '/admin/siswa', 'aktif' => '/admin/siswa'],
+                    ['label' => 'Import CSV', 'url' => '/admin/import', 'aktif' => '/admin/import'],
                 ],
             ];
             $bagian[] = [

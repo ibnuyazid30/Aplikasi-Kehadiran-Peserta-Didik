@@ -11,6 +11,7 @@ declare(strict_types=1);
 use App\Controllers\Admin\AkunController;
 use App\Controllers\Admin\GuruController;
 use App\Controllers\Admin\HariLiburController;
+use App\Controllers\Admin\ImportController;
 use App\Controllers\Admin\JadwalController;
 use App\Controllers\Admin\JamPelajaranController;
 use App\Controllers\Admin\KelasController;
@@ -76,6 +77,15 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], f
     $r->get('/siswa/{id:\d+}/ubah', [SiswaController::class, 'edit']);
     $r->post('/siswa/{id:\d+}', [SiswaController::class, 'update']);
     $r->post('/siswa/{id:\d+}/hapus', [SiswaController::class, 'destroy']);
+
+    // Import CSV (guru, siswa, mapel)
+    $r->get('/import', [ImportController::class, 'index']);
+    $r->post('/import/{jenis:guru|siswa|mapel}', [ImportController::class, 'upload']);
+    $r->get('/import/pratinjau/{token:[a-f0-9]+}', [ImportController::class, 'pratinjau']);
+    $r->post('/import/pratinjau/{token:[a-f0-9]+}/proses', [ImportController::class, 'proses']);
+    $r->post('/import/pratinjau/{token:[a-f0-9]+}/batal', [ImportController::class, 'batal']);
+    $r->get('/import/hasil/{id:\d+}', [ImportController::class, 'hasil']);
+    $r->get('/import/hasil/{id:\d+}/gagal', [ImportController::class, 'unduhGagal']);
 
     // Kelas per semester
     $r->get('/kelas', [KelasController::class, 'index']);

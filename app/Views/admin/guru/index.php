@@ -9,7 +9,10 @@ $query = array_filter(['q' => $q, 'status' => $status], static fn ($v) => $v !==
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h4 mb-0">Data Guru</h1>
-    <a href="<?= e(url('/admin/guru/tambah')) ?>" class="btn btn-primary btn-sm">+ Tambah Guru</a>
+    <div class="d-flex gap-2">
+        <a href="<?= e(url('/admin/import', ['jenis' => 'guru'])) ?>" class="btn btn-outline-secondary btn-sm">Import CSV</a>
+        <a href="<?= e(url('/admin/guru/tambah')) ?>" class="btn btn-primary btn-sm">+ Tambah Guru</a>
+    </div>
 </div>
 
 <form method="get" action="<?= e(url('/admin/guru')) ?>" class="row g-2 mb-3">

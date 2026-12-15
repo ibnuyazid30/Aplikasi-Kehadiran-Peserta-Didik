@@ -18,7 +18,10 @@ $kembali = '?semester=' . $semId;
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <h1 class="h4 mb-0">Data Siswa</h1>
-    <a href="<?= e(url('/admin/siswa/tambah', ['semester' => $semId])) ?>" class="btn btn-primary btn-sm">+ Tambah Siswa</a>
+    <div class="d-flex gap-2">
+        <a href="<?= e(url('/admin/import', ['jenis' => 'siswa'])) ?>" class="btn btn-outline-secondary btn-sm">Import CSV</a>
+        <a href="<?= e(url('/admin/siswa/tambah', ['semester' => $semId])) ?>" class="btn btn-primary btn-sm">+ Tambah Siswa</a>
+    </div>
 </div>
 
 <?= View::partial('partials/pilih_semester', ['semester' => $semester, 'semesters' => $semesters, 'path' => '/admin/siswa']) ?>

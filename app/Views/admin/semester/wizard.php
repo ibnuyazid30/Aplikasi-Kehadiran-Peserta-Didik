@@ -107,6 +107,8 @@ $langkah = static function (string $judul, bool $selesai, string $isi) use (&$no
     <div class="d-flex flex-wrap gap-2">
         <a href="<?= e(url('/admin/guru')) ?>" class="btn btn-outline-secondary btn-sm">Data Guru</a>
         <a href="<?= e(url('/admin/siswa', ['semester' => $id])) ?>" class="btn btn-outline-secondary btn-sm">Data Siswa Semester Ini</a>
+        <a href="<?= e(url('/admin/import', ['jenis' => 'guru'])) ?>" class="btn btn-outline-secondary btn-sm">Import Guru (CSV)</a>
+        <a href="<?= e(url('/admin/import', ['jenis' => 'siswa', 'semester' => $id])) ?>" class="btn btn-outline-secondary btn-sm">Import Siswa (CSV)</a>
         <a href="<?= e(url('/admin/siswa', ['semester' => $id, 'kelas' => 'tanpa'])) ?>" class="btn btn-outline-secondary btn-sm">Siswa Tanpa Kelas</a>
     </div>
 <?= $langkah('Guru &amp; Siswa Baru', (int) $ringkasan['anggota'] > 0, (string) ob_get_clean()) ?>
