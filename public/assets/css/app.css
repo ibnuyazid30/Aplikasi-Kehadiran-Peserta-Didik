@@ -58,6 +58,16 @@ table.matriks .st-s { color: #087990; }
 table.matriks .st-i { color: #0a58ca; }
 table.matriks .st-a { color: #b02a37; }
 table.matriks .st-d { color: #495057; }
+table.matriks .st-c { color: #6f42c1; }
+/* Rekap harian & mingguan (per jam pelajaran) */
+table.rekap-jam .belum { background-color: #f1f3f5 !important; color: #868e96; }
+table.rekap-jam .jam-info { font-size: .65rem; font-weight: normal; white-space: nowrap; }
+table.rekap-jam .jam-info.b { font-weight: 600; }
+table.rekap-jam td.ket { min-width: 12rem; }
+table.mingguan th.tgl, table.mingguan td.tgl { min-width: 1.5rem; }
+table.mingguan .hari-awal { border-left: 2px solid #6c757d !important; }
+table.mingguan .hr { font-weight: 600; background-color: #f8f9fa; }
+table.mingguan th.mapel { font-size: .6rem; font-weight: normal; }
 table .c { text-align: center; }
 table .r { text-align: right; }
 table .b { font-weight: 600; }

@@ -466,6 +466,12 @@ menyalin jumlah jam serta jam mulai/selesai ke hari tertentu atau **Semua hari l
 seperlunya (mis. Jumat lebih pendek), kemudian klik **Simpan Jam Pelajaran**. Penyalinan belum
 tersimpan sebelum tombol Simpan ditekan.
 
+**Rekap Kehadiran** (Admin semua kelas, Wali Kelas kelasnya sendiri) punya tab **Rekap Ringkas**,
+**Rekap Harian** (satu tanggal: jam ke-1…n beserta jam & mapel, status harian, jumlah jam dan
+keterangan; bawaannya hanya siswa yang tidak hadir), **Rekap Mingguan** (Senin s.d. Jumat/Sabtu,
+tiap hari dirinci per jam + status harian, total jam S/I/A/D/C dan hari tidak hadir),
+**Rekap Bulanan (Matriks)**, dan **Cabut Terbanyak**; semuanya bisa dicetak PDF A4/F4.
+
 ## 6. Cara mengganti semester
 
 Data semester lama tidak dihapus. Begitu semester baru diaktifkan, semester lama otomatis

@@ -39,6 +39,20 @@
     table.matriks td.nama { font-size: 7.5px; white-space: nowrap; }
     table.matriks th.tgl, table.matriks td.tgl { width: 2.3%; }
     .arsir { background: #c9c9c9; }
+    table.rekap-jam .belum { background: #ececec; color: #777; }
+    table.rekap-jam .jam-info { font-size: 6px; font-weight: normal; }
+    table.rekap-jam .jam-info.b { font-weight: bold; }
+    table.rekap-jam td.ket { font-size: 7px; }
+    table.rekap-jam { table-layout: fixed; }
+    table.rekap-jam th.tgl, table.rekap-jam td.tgl { width: auto; }
+    table.mingguan th, table.mingguan td { font-size: 6.5px; padding: 1.5px 0.5px; }
+    table.mingguan { table-layout: fixed; }
+    table.mingguan th.tgl, table.mingguan td.tgl { width: auto; }
+    table.mingguan td.nama { overflow: hidden; }
+    table.mingguan td.nama { font-size: 7px; }
+    table.mingguan .hari-awal { border-left: 1.4px solid #000; }
+    table.mingguan .hr { font-weight: bold; }
+    table.mingguan th.mapel { font-size: 5px; font-weight: normal; }
     .kosong { color: #888; }
     .c { text-align: center; }
     .r { text-align: right; }

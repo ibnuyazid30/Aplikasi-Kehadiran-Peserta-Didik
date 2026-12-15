@@ -137,6 +137,8 @@ muncul (tahun ajaran berganti).
 | REK-05 | Statistik: ekspor & grafik | Unduh CSV tiap tabel; Cetak Laporan PDF A4/F4; ubah periode tren. | CSV terbuka benar di Excel (pemisah `;`); PDF memuat tabel dan grafik. | |
 | REK-06 | Riwayat siswa | Statistik → Rekap Absensi → klik nama di "Alpa Terbanyak". | Riwayat ketidakhadiran harian dan per jam siswa tersebut. | |
 | REK-07 | Cache statistik | Buka Statistik, isi kehadiran satu kelas, buka Statistik lagi. | Angka langsung berubah (cache dihapus saat input). | |
+| REK-08 | Rekap harian | Rekap Kehadiran → **Rekap Harian**, kelas XI-1, tanggal 14 Oktober 2026; centang **Tampilkan semua siswa**; Cetak PDF. Pilih juga 17 Agustus 2026. | Kolom jam ke-1…8 berisi jam & kode mapel; Anisa & Bagus S di semua jam (Status Harian S), Intan I, Kevin hanya C di jam 8 (Status Harian kosong, Jml Jam 1); keterangan sama digabung "(harian, jam 1–8)"; baris Jumlah 3,3,…,4. Bawaan hanya 4 siswa itu; dicentang → 8 siswa. 17 Agustus: pesan hari libur. Jam yang belum diisi tampil "–" abu-abu. PDF portrait sama dengan layar. | |
+| REK-09 | Rekap mingguan | **Rekap Mingguan**, XI-1, "Minggu ke-14: 12–16 Oktober 2026"; Cetak PDF A4 dan F4. Pilih minggu ke-6 (17–21 Agustus). Bandingkan dengan Rekap Ringkas periode 12–16 Oktober. | Senin–Jumat, tiap hari kolom jam (dengan kode mapel) + Hr; total jam S/I/A/D/C dan hari tidak hadir per siswa sama dengan Rekap Ringkas periode yang sama. Minggu ke-6: Senin 17/8 diarsir "Libur". PDF landscape 1 halaman, kolom rata. Wali Kelas lain (Agus) membuka XI-1 → 403. | |
 
 ## H. Keamanan dan server
 

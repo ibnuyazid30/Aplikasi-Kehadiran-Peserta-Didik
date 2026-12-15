@@ -407,4 +407,271 @@ final class RekapService
         }
         return $hasil;
     }
+
+    // -----------------------------------------------------------------
+    // e. Rekap harian & mingguan (per jam pelajaran)
+    // -----------------------------------------------------------------
+
+    /**
+     * Data per jam untuk satu kelas dalam rentang tanggal (dipakai rekap harian & mingguan).
+     *
+     * @return array{
+     *   jam_hari: array<int, array<int, array{mulai:string, selesai:string}>>,
+     *   mapel: array<string, array<int, string>>,
+     *   jam_terisi: array<string, array<int, bool>>,
+     *   hari_terisi: array<string, bool>,
+     *   jam: array<int, array<string, array<int, string>>>,
+     *   harian: array<int, array<string, string>>,
+     *   keterangan: array<int, array<string, array<string, list<int>>>>
+     * }
+     */
+    private static function dataPerJam(array $kelas, array $semester, string $dari, string $sampai): array
+    {
+        $kelasId = (int) $kelas['id'];
+        $semId = (int) $semester['id'];
+
+        $jamHari = [];
+        foreach (JamPelajaran::perHari($semId) as $hari => $daftar) {
+            foreach ($daftar as $ke => $row) {
+                $jamHari[$hari][$ke] = ['mulai' => substr((string) $row['jam_mulai'], 0, 5), 'selesai' => substr((string) $row['jam_selesai'], 0, 5)];
+            }
+        }
+
+        // Kode mapel per hari & jam dari jadwal kelas; sesi yang sudah terisi memakai mapel jadwalnya sendiri.
+        $mapelJadwal = [];
+        foreach (Database::fetchAll(
+            'SELECT j.hari, j.jam_ke, m.kode FROM jadwal j JOIN mapel m ON m.id = j.mapel_id
+              WHERE j.kelas_id = :k AND j.semester_id = :s',
+            ['k' => $kelasId, 's' => $semId]
+        ) as $row) {
+            $mapelJadwal[(int) $row['hari']][(int) $row['jam_ke']] = $row['kode'];
+        }
+
+        $mapel = [];
+        $jamTerisi = [];
+        $hariTerisi = [];
+        $qDari = max($dari, $semester['tgl_mulai']);
+        $qSampai = min($sampai, $semester['tgl_selesai']);
+        $jam = [];
+        $harian = [];
+        $keterangan = [];
+        if ($qDari <= $qSampai) {
+            foreach (Database::fetchAll(
+                'SELECT s.tanggal, s.jenis, s.jam_ke, m.kode
+                   FROM sesi_kehadiran s
+                   LEFT JOIN jadwal j ON j.id = s.jadwal_id
+                   LEFT JOIN mapel m ON m.id = j.mapel_id
+                  WHERE s.kelas_id = :k AND s.semester_id = :s AND s.tanggal BETWEEN :a AND :b',
+                ['k' => $kelasId, 's' => $semId, 'a' => $qDari, 'b' => $qSampai]
+            ) as $row) {
+                $hariTerisi[$row['tanggal']] = true;
+                if ($row['jenis'] === 'per_jam') {
+                    $jamTerisi[$row['tanggal']][(int) $row['jam_ke']] = true;
+                    if ($row['kode'] !== null) {
+                        $mapel[$row['tanggal']][(int) $row['jam_ke']] = $row['kode'];
+                    }
+                }
+            }
+            foreach (Database::fetchAll(
+                'SELECT s.tanggal, s.jenis, s.jam_ke, k.siswa_id, k.status, k.keterangan
+                   FROM sesi_kehadiran s JOIN kehadiran k ON k.sesi_id = s.id
+                  WHERE s.kelas_id = :k AND s.semester_id = :s AND s.tanggal BETWEEN :a AND :b
+                  ORDER BY s.tanggal, s.jam_ke',
+                ['k' => $kelasId, 's' => $semId, 'a' => $qDari, 'b' => $qSampai]
+            ) as $row) {
+                $id = (int) $row['siswa_id'];
+                if ($row['jenis'] === 'per_jam') {
+                    $jam[$id][$row['tanggal']][(int) $row['jam_ke']] = $row['status'];
+                }
+                $ket = trim((string) $row['keterangan']);
+                if ($ket !== '') {
+                    // jam_ke 0 = input harian
+                    $keterangan[$id][$row['tanggal']][$ket][] = (int) $row['jam_ke'];
+                }
+            }
+            foreach (Database::fetchAll(
+                'SELECT h.siswa_id, h.tanggal, h.status FROM ' . Kehadiran::sqlHarianEfektif() . ' h WHERE h.kelas_id = :k',
+                ['k' => $kelasId] + Kehadiran::paramHarianEfektif($semId, $qDari, $qSampai)
+            ) as $row) {
+                $harian[(int) $row['siswa_id']][$row['tanggal']] = $row['status'];
+            }
+        }
+
+        // Mapel untuk setiap tanggal dalam rentang: dari sesi bila ada, selain itu dari jadwal.
+        $periode = new DatePeriod(new DateTimeImmutable($dari), new DateInterval('P1D'), (new DateTimeImmutable($sampai))->modify('+1 day'));
+        foreach ($periode as $d) {
+            $t = $d->format('Y-m-d');
+            $mapel[$t] = ($mapel[$t] ?? []) + ($mapelJadwal[(int) $d->format('N')] ?? []);
+        }
+
+        return [
+            'jam_hari'    => $jamHari,
+            'mapel'       => $mapel,
+            'jam_terisi'  => $jamTerisi,
+            'hari_terisi' => $hariTerisi,
+            'jam'         => $jam,
+            'harian'      => $harian,
+            'keterangan'  => $keterangan,
+        ];
+    }
+
+    /**
+     * Keterangan yang sama digabung: "Surat dokter (harian, jam 1–8)".
+     *
+     * @param array<string, list<int>> $perTeks teks => daftar jam_ke (0 = harian)
+     * @return list<string>
+     */
+    private static function gabungKeterangan(array $perTeks): array
+    {
+        $hasil = [];
+        foreach ($perTeks as $teks => $jamKe) {
+            $bagian = [];
+            if (in_array(0, $jamKe, true)) {
+                $bagian[] = 'harian';
+            }
+            $jam = array_values(array_unique(array_filter($jamKe, static fn ($k) => $k > 0)));
+            sort($jam);
+            $rentang = [];
+            foreach ($jam as $i => $k) {
+                if ($i > 0 && $k === $jam[$i - 1] + 1) {
+                    $rentang[count($rentang) - 1][1] = $k;
+                } else {
+                    $rentang[] = [$k, $k];
+                }
+            }
+            if ($rentang !== []) {
+                $bagian[] = 'jam ' . implode(', ', array_map(static fn ($r) => $r[0] === $r[1] ? (string) $r[0] : $r[0] . '–' . $r[1], $rentang));
+            }
+            $hasil[] = $teks . ' (' . implode(', ', $bagian) . ')';
+        }
+        return $hasil;
+    }
+
+    /**
+     * Rekap harian: jam pelajaran yang tidak dihadiri setiap siswa pada satu tanggal.
+     *
+     * @return array{tanggal:string, jenis:array{jenis:string, keterangan:?string}, jam:array<int, array>,
+     *               jam_terisi:int, baris:list<array>, jumlah_siswa:int, total_jam:array<int,int>}
+     */
+    public static function harian(array $kelas, array $semester, string $tanggal, bool $semua): array
+    {
+        $jenis = self::jenisTanggal($semester, $tanggal, $tanggal)[$tanggal];
+        $d = self::dataPerJam($kelas, $semester, $tanggal, $tanggal);
+        $hari = (int) date('N', strtotime($tanggal));
+
+        $jam = [];
+        foreach ($d['jam_hari'][$hari] ?? [] as $ke => $w) {
+            $jam[$ke] = $w + ['mapel' => $d['mapel'][$tanggal][$ke] ?? null, 'terisi' => isset($d['jam_terisi'][$tanggal][$ke])];
+        }
+
+        $baris = [];
+        $totalJam = array_fill_keys(array_keys($jam), 0);
+        $anggota = self::anggota((int) $kelas['id']);
+        foreach ($anggota as $s) {
+            $id = (int) $s['id'];
+            $r = $s;
+            $r['jam'] = $d['jam'][$id][$tanggal] ?? [];
+            $r['harian'] = $d['harian'][$id][$tanggal] ?? null;
+            $r['jumlah_jam'] = count($r['jam']);
+            $r['keterangan'] = self::gabungKeterangan($d['keterangan'][$id][$tanggal] ?? []);
+            foreach ($r['jam'] as $ke => $st) {
+                if (isset($totalJam[$ke])) {
+                    $totalJam[$ke]++;
+                }
+            }
+            if ($semua || $r['jumlah_jam'] > 0 || $r['harian'] !== null) {
+                $baris[] = $r;
+            }
+        }
+
+        return [
+            'tanggal'      => $tanggal,
+            'jenis'        => $jenis,
+            'jam'          => $jam,
+            'jam_terisi'   => count(array_filter($jam, static fn ($j) => $j['terisi'])),
+            'hari_terisi'  => isset($d['hari_terisi'][$tanggal]),
+            'baris'        => $baris,
+            'jumlah_siswa' => count($anggota),
+            'total_jam'    => $totalJam,
+        ];
+    }
+
+    /**
+     * Minggu dalam semester: ['YYYY-MM-DD' (Senin) => 'Minggu ke-n: 13–17 Juli 2026', ...].
+     */
+    public static function daftarMinggu(array $semester): array
+    {
+        $hariSekolah = JamPelajaran::hariSekolah((int) $semester['id']);
+        $hariAkhir = $hariSekolah !== [] ? max($hariSekolah) : 5;
+        $hasil = [];
+        $senin = (new DateTimeImmutable($semester['tgl_mulai']))->modify('monday this week');
+        $akhir = new DateTimeImmutable($semester['tgl_selesai']);
+        $n = 1;
+        while ($senin <= $akhir) {
+            $ujung = $senin->modify('+' . ($hariAkhir - 1) . ' days');
+            $rentang = $senin->format('n') === $ujung->format('n')
+                ? (int) $senin->format('j') . '–' . tanggal_indo($ujung->format('Y-m-d'))
+                : tanggal_indo($senin->format('Y-m-d')) . ' – ' . tanggal_indo($ujung->format('Y-m-d'));
+            $hasil[$senin->format('Y-m-d')] = 'Minggu ke-' . $n . ': ' . $rentang;
+            $senin = $senin->modify('+7 days');
+            $n++;
+        }
+        return $hasil;
+    }
+
+    /**
+     * Rekap mingguan: Senin s.d. Jumat/Sabtu, per jam pelajaran + status harian.
+     *
+     * @return array{hari:list<array>, baris:list<array>, total:array}
+     */
+    public static function mingguan(array $kelas, array $semester, string $senin): array
+    {
+        $hariSekolah = JamPelajaran::hariSekolah((int) $semester['id']);
+        $hariAkhir = $hariSekolah !== [] ? max($hariSekolah) : 5;
+        $awal = new DateTimeImmutable($senin);
+        $sampai = $awal->modify('+' . ($hariAkhir - 1) . ' days')->format('Y-m-d');
+        $tanggal = self::jenisTanggal($semester, $senin, $sampai);
+        $d = self::dataPerJam($kelas, $semester, $senin, $sampai);
+
+        $hari = [];
+        foreach ($tanggal as $t => $j) {
+            $no = (int) date('N', strtotime($t));
+            $jam = [];
+            foreach ($d['jam_hari'][$no] ?? [] as $ke => $w) {
+                $jam[$ke] = $w + ['mapel' => $d['mapel'][$t][$ke] ?? null, 'terisi' => isset($d['jam_terisi'][$t][$ke])];
+            }
+            $hari[] = [
+                'tanggal'    => $t,
+                'hari'       => $no,
+                'jenis'      => $j['jenis'],
+                'keterangan' => $j['keterangan'],
+                'jam'        => $jam,
+                'terisi'     => isset($d['hari_terisi'][$t]),
+            ];
+        }
+
+        $baris = [];
+        $total = array_fill_keys(['jS', 'jI', 'jA', 'jD', 'jC', 'hari'], 0);
+        foreach (self::anggota((int) $kelas['id']) as $s) {
+            $id = (int) $s['id'];
+            $r = $s;
+            $r['jam'] = $d['jam'][$id] ?? [];
+            $r['harian'] = $d['harian'][$id] ?? [];
+            foreach (self::STATUS_JAM as $st) {
+                $r['j' . $st] = 0;
+            }
+            foreach ($r['jam'] as $perJam) {
+                foreach ($perJam as $st) {
+                    $r['j' . $st]++;
+                }
+            }
+            $r['hari_tidak_hadir'] = count($r['harian']);
+            foreach (self::STATUS_JAM as $st) {
+                $total['j' . $st] += $r['j' . $st];
+            }
+            $total['hari'] += $r['hari_tidak_hadir'];
+            $baris[] = $r;
+        }
+        return ['hari' => $hari, 'baris' => $baris, 'total' => $total, 'sampai' => $sampai];
+    }
 }
