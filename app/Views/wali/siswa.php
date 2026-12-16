@@ -26,7 +26,7 @@ $bisaUbah = ($semester['status'] ?? '') !== 'arsip';
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
             <thead class="table-light">
-            <tr><th class="text-end">No</th><th>Nama</th><th>L/P</th><th>NIS</th><th>NISN</th><th>Status</th><th></th></tr>
+            <tr><th class="text-end">No</th><th>Nama</th><th class="d-none d-md-table-cell">L/P</th><th class="d-none d-md-table-cell">NIS</th><th class="d-none d-md-table-cell">NISN</th><th>Status</th><th></th></tr>
             </thead>
             <tbody>
             <?php if ($siswa === []): ?>
@@ -38,10 +38,13 @@ $bisaUbah = ($semester['status'] ?? '') !== 'arsip';
                     <td>
                         <?= e($s['nama']) ?>
                         <?php if ($s['sekretaris']): ?><span class="badge text-bg-warning ms-1">Sekretaris</span><?php endif; ?>
+                        <div class="small text-muted d-md-none">
+                            <?= e($s['jenis_kelamin']) ?> &middot; NIS <?= $s['nis'] !== null ? e($s['nis']) : '&ndash;' ?> &middot; NISN <?= e($s['nisn']) ?>
+                        </div>
                     </td>
-                    <td><?= e($s['jenis_kelamin']) ?></td>
-                    <td><?= $s['nis'] !== null ? e($s['nis']) : '<span class="text-muted">&ndash;</span>' ?></td>
-                    <td><?= e($s['nisn']) ?></td>
+                    <td class="d-none d-md-table-cell"><?= e($s['jenis_kelamin']) ?></td>
+                    <td class="d-none d-md-table-cell"><?= $s['nis'] !== null ? e($s['nis']) : '<span class="text-muted">&ndash;</span>' ?></td>
+                    <td class="d-none d-md-table-cell"><?= e($s['nisn']) ?></td>
                     <td>
                         <?php if ($s['status'] === 'aktif'): ?>
                             <span class="badge text-bg-success">Aktif</span>
