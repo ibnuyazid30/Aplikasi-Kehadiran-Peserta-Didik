@@ -17,10 +17,16 @@ $bisaUbah = ($semester['status'] ?? '') !== 'arsip';
 
 <?= View::partial('wali/_nav', ['kelas' => $kelas, 'aktif' => 'siswa']) ?>
 
-<p class="small text-muted">
-    Wali Kelas dapat mengubah nama, jenis kelamin, NIS, dan NISN. Pemindahan kelas, perubahan status, dan penghapusan siswa hanya oleh Admin.
-    Semua perubahan dicatat di audit log.
-</p>
+<div class="d-flex flex-wrap align-items-start gap-2 mb-2">
+    <p class="small text-muted mb-0 flex-grow-1" style="flex-basis:20rem">
+        Wali Kelas dapat menambah siswa baru ke kelas ini, mengubah nama, jenis kelamin, NIS, NISN, dan status
+        (Aktif / Pindah / Keluar). Pemindahan kelas, status Lulus, dan penghapusan siswa hanya oleh Admin.
+        Semua perubahan dicatat di audit log.
+    </p>
+    <?php if ($bisaUbah): ?>
+        <a class="btn btn-primary btn-sm" href="<?= e(url('/kelas/' . (int) $kelas['id'] . '/siswa/tambah')) ?>">+ Tambah Siswa</a>
+    <?php endif; ?>
+</div>
 
 <div class="card shadow-sm">
     <div class="table-responsive">

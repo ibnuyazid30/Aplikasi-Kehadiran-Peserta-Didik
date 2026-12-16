@@ -97,7 +97,7 @@ muncul (tahun ajaran berganti).
 | WAL-03 | Maksimal 2 sekretaris | Coba tambah sekretaris ke-3. | Ditolak: "Sekretaris kelas maksimal 2 siswa." | |
 | WAL-04 | Username ikut NIS | Isi NIS untuk Dimas lewat menu Siswa (wali kelas). | Username sekretaris Dimas otomatis berubah menjadi NIS baru. | |
 | WAL-05 | Reset password sekretaris | Reset password Bella. | Bella bisa login dengan `siswa123` dan wajib ganti password. | |
-| WAL-06 | Edit data siswa kelas sendiri | Siswa → ubah nama/JK/NIS/NISN siswa X-1. | Tersimpan dan tercatat di audit log. Tidak ada opsi memindah kelas atau menghapus siswa. | |
+| WAL-06 | Edit data siswa kelas sendiri | Siswa → ubah nama/JK/NIS/NISN siswa X-1. | Tersimpan dan tercatat di audit log. Tidak ada opsi memindah kelas atau menghapus siswa; status hanya Aktif/Pindah/Keluar. | |
 | WAL-07 ★ | Status C tidak ada di input harian | Data Kehadiran → Input Harian hari ini. | Pilihan status hanya S, I, A, D (tidak ada C). Pengiriman status C lewat alat pengembang ditolak server. Di form per jam, C tersedia. | |
 | WAL-08 | Tanggal masa depan / hari libur / di luar semester | Input harian tanggal besok, 17 Agustus 2026 (libur), Minggu, atau 1 Juli 2026. | Ditolak. | |
 | WAL-09 ★ | "Semua Hadir" terhitung terisi **(hari ini)** | Input Harian X-1 hari ini → **Semua Hadir**. Lalu Admin → Statistik. | Sesi tersimpan walau tidak ada siswa absen; "Pengisian harian" bertambah 1 sesi; Beranda Admin menghitung kelas itu sudah mengisi. | |
@@ -105,6 +105,8 @@ muncul (tahun ajaran berganti).
 | WAL-11 | Verifikasi / koreksi input sekretaris | Buka sesi berlabel "Diisi Sekretaris" → Verifikasi, atau ubah lalu simpan. | Terverifikasi; bila diubah, peran pengisi menjadi Wali Kelas dan versi lama tersimpan di audit log. | |
 | WAL-12 | Akses kelas lain | Budi membuka `/kelas/4/kehadiran` (XI-1). | **403**. | |
 | WAL-13 | Rekap kelas & PDF | Rekap → kelas X-1 → ringkas, matriks bulanan, cabut; cetak PDF A4 dan F4. | PDF memuat kop + logo, kelas, semester, periode, keterangan kode, nomor halaman, tanda tangan Wali Kelas dan Kepala Sekolah; matriks landscape dengan arsiran hari libur/Minggu. | |
+| WAL-14 | Tambah siswa oleh Wali Kelas | `budisantoso` → Siswa X-1 → **+ Tambah Siswa**: Andi Wijaya, L, NIS 26270099, NISN 0101234599. Ulangi dengan NISN milik siswa XI-1, lalu dengan nama kosong & NISN 3 digit. Login sitirahmawati, buka `/kelas/3/siswa/tambah`. Buka tambah siswa untuk kelas semester Arsip. | Andi masuk X-1 berstatus Aktif dengan nomor absen sesuai abjad (siswa sesudahnya bergeser); tercatat di audit log. NISN ganda: "NISN sudah dipakai … (kelas XI-1, status Aktif). Untuk memindahkan siswa ke kelas ini, hubungi Admin." Isian salah: pesan per kolom. Siti & Arsip: **403**. | |
+| WAL-15 | Status Pindah/Keluar oleh Wali Kelas | Generate akun sekretaris Bella (bila belum). Siswa → Ubah Bella → Status **Keluar** → Simpan (konfirmasi muncul). Buka Input Harian dan Rekap X-1. Ubah lagi Bella → **Aktif**. Kirim `status=lulus` lewat form yang dimodifikasi. | Konfirmasi "Ubah status Bella Safitri menjadi Keluar? …". Tersimpan "Status: Keluar. Jabatan sekretarisnya dilepas dan akunnya dinonaktifkan."; Bella tidak ada di form input, tetap ada di rekap dengan label Keluar. Kembali Aktif: muncul lagi di form input (jabatan sekretaris tidak kembali otomatis). Lulus ditolak "Status harus Aktif, Pindah, atau Keluar"; siswa berstatus Lulus tampil hanya baca. | |
 
 ## E. Guru Mapel
 

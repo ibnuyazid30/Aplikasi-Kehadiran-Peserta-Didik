@@ -178,6 +178,8 @@ $router->group(['prefix' => '/kelas/{kelas:\d+}', 'middleware' => ['auth', 'role
     $r->post('/kehadiran/sesi/{sesi:\d+}/verifikasi', [KehadiranKelasController::class, 'verifikasi'], ['bukan_arsip']);
 
     $r->get('/siswa', [WaliKelasController::class, 'siswa']);
+    $r->get('/siswa/tambah', [WaliKelasController::class, 'tambahSiswa'], ['bukan_arsip']);
+    $r->post('/siswa', [WaliKelasController::class, 'simpanSiswa'], ['bukan_arsip']);
     $r->get('/siswa/{id:\d+}/ubah', [WaliKelasController::class, 'editSiswa'], ['bukan_arsip']);
     $r->post('/siswa/{id:\d+}', [WaliKelasController::class, 'updateSiswa'], ['bukan_arsip']);
 

@@ -480,6 +480,16 @@ menyalin jumlah jam serta jam mulai/selesai ke hari tertentu atau **Semua hari l
 seperlunya (mis. Jumat lebih pendek), kemudian klik **Simpan Jam Pelajaran**. Penyalinan belum
 tersimpan sebelum tombol Simpan ditekan.
 
+**Siswa oleh Wali Kelas.** Di tab **Siswa** kelasnya (semester Aktif/Draft), Wali Kelas bisa
+**+ Tambah Siswa** (nama, L/P, NIS boleh kosong, NISN 10 digit): siswa baru berstatus Aktif dan
+langsung masuk kelas itu, nomor absen diurutkan ulang menurut abjad. NIS/NISN yang sudah dipakai
+ditolak dengan menyebut pemilik dan kelasnya (pindah antarkelas tetap lewat Admin). Di **Ubah**,
+Wali Kelas juga bisa mengganti status **Aktif / Pindah / Keluar** (dengan konfirmasi; bisa
+dikembalikan ke Aktif bila salah). Siswa Pindah/Keluar tidak muncul lagi di input kehadiran, data
+kehadiran lamanya tetap tersimpan dan tampil di rekap dengan label statusnya; bila ia sekretaris,
+jabatannya dilepas dan akunnya dinonaktifkan. Status Lulus, pemindahan kelas, dan hapus siswa tetap
+hanya oleh Admin. Semua perubahan tercatat di audit log.
+
 **Jadwal Pelajaran oleh guru.** Semua akun guru aktif punya menu **Jadwal → Jadwal Pelajaran**
 (semester Aktif dan Draft; Arsip hanya baca). **Wali Kelas** bisa mengisi dan mengubah semua slot
 kelasnya di semester yang dipilih, dengan mapel dan guru siapa pun. **Guru Mapel** bisa mengisi slot
