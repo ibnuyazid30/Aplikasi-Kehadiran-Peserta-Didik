@@ -15,6 +15,7 @@ use App\Models\Semester;
 $user = Auth::user();
 $wajibGanti = $user !== null && (int) $user['wajib_ganti_password'] === 1;
 $namaSekolah = Pengaturan::get('nama_sekolah', (string) config('app.name'));
+$adaLogo = (string) Pengaturan::get('logo_sekolah', '') !== '';
 $semesterAktif = Semester::aktif();
 $pathSekarang = Request::capture()->path;
 $menu = ($user !== null && !$wajibGanti) ? Menu::untukPengguna() : [];
@@ -31,22 +32,25 @@ $peran = Auth::roles();
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 </head>
 <body class="bg-body-tertiary">
-<nav class="navbar navbar-expand navbar-dark bg-primary sticky-top shadow-sm">
+<nav class="navbar navbar-expand sticky-top app-topbar">
     <div class="container-fluid">
         <?php if ($menu !== []): ?>
-            <button class="btn btn-outline-light btn-sm me-2 d-lg-none" type="button"
+            <button class="btn btn-ghost btn-sm me-2 d-lg-none" type="button"
                     data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Menu">
                 &#9776;
             </button>
         <?php endif; ?>
-        <a class="navbar-brand text-truncate" href="<?= e(url('/')) ?>"><?= e($namaSekolah) ?></a>
+        <a class="navbar-brand" href="<?= e(url('/')) ?>">
+            <span class="brand-mark<?= $adaLogo ? ' brand-mark-logo' : '' ?>" aria-hidden="true"><?php if ($adaLogo): ?><img src="<?= e(url('/logo')) ?>" alt=""><?php else: ?><?= e(mb_strtoupper(mb_substr($namaSekolah, 0, 1))) ?><?php endif; ?></span>
+            <span class="text-truncate"><?= e($namaSekolah) ?></span>
+        </a>
         <div class="ms-auto d-flex align-items-center gap-2">
             <?php if ($semesterAktif !== null): ?>
-                <span class="badge text-bg-light d-none d-md-inline">Semester aktif: <?= e(Semester::label($semesterAktif)) ?></span>
+                <span class="pill-semester d-none d-md-inline">Semester aktif <strong><?= e(Semester::label($semesterAktif)) ?></strong></span>
             <?php endif; ?>
             <?php if ($user !== null): ?>
                 <div class="dropdown">
-                    <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <button class="btn btn-ghost btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <span class="d-none d-sm-inline"><?= e($user['nama']) ?></span>
                         <span class="d-sm-none">Akun</span>
                     </button>
@@ -73,7 +77,7 @@ $peran = Auth::roles();
 <div class="container-fluid">
     <div class="row">
         <?php if ($menu !== []): ?>
-            <aside class="col-lg-2 p-0 border-end bg-body sidebar-wrapper">
+            <aside class="col-lg-2 p-0 sidebar-wrapper">
                 <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
                     <div class="offcanvas-header">
                         <h5 class="offcanvas-title" id="sidebarLabel">Menu</h5>
@@ -102,7 +106,7 @@ $peran = Auth::roles();
             </aside>
         <?php endif; ?>
 
-        <main class="<?= $menu !== [] ? 'col-lg-10' : 'col-12' ?> px-3 px-md-4 py-3">
+        <main class="<?= $menu !== [] ? 'col-lg-10' : 'col-12' ?> px-3 px-md-4 px-xl-5 py-3 py-md-4">
             <?= App\Core\View::partial('partials/alerts') ?>
             <?= $content ?>
         </main>
