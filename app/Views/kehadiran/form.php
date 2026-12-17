@@ -93,8 +93,8 @@ $pesanSalin = $pesanSalin ?? null;
                 $ket = $catatan[$id]['keterangan'] ?? '';
                 ?>
                 <li class="list-group-item" data-baris-siswa>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="me-auto" style="min-width:12rem">
+                    <div class="baris-kehadiran">
+                        <div class="nama-siswa">
                             <span class="text-muted me-1"><?= (int) $s['no_absen'] ?>.</span>
                             <span class="fw-semibold"><?= e($s['nama']) ?></span>
                             <?php if ($tampilNis): ?>

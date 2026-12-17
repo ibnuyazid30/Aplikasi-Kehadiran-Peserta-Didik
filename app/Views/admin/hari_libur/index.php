@@ -3,6 +3,7 @@
  * @var int $tahun
  * @var list<int> $tahunList
  * @var list<array> $libur
+ * @var bool $pratinjau  ada pratinjau ambil/import yang belum disimpan
  */
 
 use App\Models\Semester;
@@ -32,6 +33,35 @@ $errors = form_errors();
                     <button class="btn btn-primary w-100">Tambah</button>
                     <p class="small text-muted mt-2 mb-0">Pada hari libur tidak ada input kehadiran dan tanggal tersebut tidak dihitung sebagai hari efektif.</p>
                 </form>
+            </div>
+        </div>
+        <?php $ini = (int) now()->format('Y'); ?>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header fw-semibold">Ambil Libur Nasional</div>
+            <div class="card-body">
+                <?php if ($pratinjau): ?>
+                    <div class="alert alert-warning py-2 small">Ada pratinjau yang belum disimpan. <a href="<?= e(url('/admin/hari-libur/pratinjau')) ?>" class="alert-link">Buka pratinjau</a>.</div>
+                <?php endif; ?>
+                <form method="post" action="<?= e(url('/admin/hari-libur/ambil')) ?>" class="d-flex gap-2 mb-2">
+                    <?= csrf_field() ?>
+                    <label for="tahun-ambil" class="visually-hidden">Tahun</label>
+                    <select id="tahun-ambil" name="tahun" class="form-select w-auto">
+                        <?php for ($t = $ini - 1; $t <= $ini + 2; $t++): ?>
+                            <option value="<?= $t ?>"<?= selected($t, $tahun >= $ini - 1 && $tahun <= $ini + 2 ? $tahun : $ini) ?>><?= $t ?></option>
+                        <?php endfor; ?>
+                    </select>
+                    <button class="btn btn-outline-primary flex-grow-1">Ambil Libur Nasional</button>
+                </form>
+                <p class="small text-muted">Libur nasional dan cuti bersama diambil dari kalender publik Google (Hari libur di Indonesia); server perlu terhubung ke internet. Tanggal ditampilkan dulu di pratinjau untuk dicentang, tidak langsung disimpan.</p>
+                <hr>
+                <form method="post" action="<?= e(url('/admin/hari-libur/import')) ?>" enctype="multipart/form-data">
+                    <?= csrf_field() ?>
+                    <label for="file-libur" class="form-label">Import CSV</label>
+                    <input type="file" id="file-libur" name="file" accept=".csv,text/csv" class="form-control mb-2" required>
+                    <button class="btn btn-outline-secondary w-100">Upload &amp; Pratinjau</button>
+                </form>
+                <p class="small text-muted mt-2 mb-0">Kolom <code>tanggal; keterangan</code>, tanggal <code>YYYY-MM-DD</code> atau <code>DD/MM/YYYY</code>. Cocok untuk libur khusus sekolah atau bila server tanpa internet.
+                    <a href="<?= e(url('/templates/template_hari_libur.csv')) ?>">Unduh template CSV</a>.</p>
             </div>
         </div>
     </div>

@@ -9,6 +9,7 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
+use App\Models\AnggotaKelas;
 use App\Models\AuditLog;
 use App\Models\Semester;
 use App\Models\SekretarisKelas;
@@ -18,11 +19,16 @@ use RuntimeException;
 
 /**
  * Modul Wali Kelas (bagian 8): data siswa kelas yang diampu & Sekretaris Kelas.
+ * Wali Kelas boleh menambah siswa baru ke kelasnya dan mengubah status siswa (Aktif / Pindah / Keluar).
+ * Pemindahan kelas, status Lulus, dan penghapusan siswa tetap hanya oleh Admin.
  * Admin juga boleh membuka halaman ini (middleware akses:wali_kelas).
  */
 final class WaliKelasController extends KehadiranBaseController
 {
     public const MAKS_SEKRETARIS = 2;
+
+    /** Status yang boleh dipilih Wali Kelas (Lulus hanya lewat wizard kenaikan kelas Admin). */
+    public const STATUS_WALI = ['aktif', 'pindah', 'keluar'];
 
     // -----------------------------------------------------------------
     // Data siswa
@@ -51,39 +57,135 @@ final class WaliKelasController extends KehadiranBaseController
         ]);
     }
 
+    public function tambahSiswa(Request $request, string $kelas): Response
+    {
+        $kelas = $this->kelasAtau404((int) $kelas);
+        return $this->view('wali/siswa_form', [
+            'title' => 'Tambah Siswa',
+            'kelas' => $kelas,
+            'siswa' => null,
+            'akun'  => null,
+        ]);
+    }
+
     /**
-     * Wali kelas hanya mengubah nama, JK, NIS, NISN (status & kelas tetap). Dicatat di audit log.
+     * Siswa baru (status Aktif) langsung menjadi anggota kelas ini; nomor absen dihitung ulang.
+     */
+    public function simpanSiswa(Request $request, string $kelas): Response
+    {
+        $kelas = $this->kelasAtau404((int) $kelas);
+        $data = $this->inputSiswa($request) + ['status' => 'aktif'];
+        $errors = $this->validasiSiswa($data, null, (int) $kelas['semester_id']);
+        if ($errors !== []) {
+            return $this->backWithErrors('/kelas/' . (int) $kelas['id'] . '/siswa/tambah', $errors, $request->allPost());
+        }
+        Database::transaction(function () use ($data, $kelas) {
+            $id = Siswa::create($data);
+            AnggotaKelas::tetapkan((int) $kelas['semester_id'], $id, (int) $kelas['id']);
+            AuditLog::catat('tambah', 'siswa', $id, null, $data + ['oleh' => 'wali_kelas', 'kelas_id' => (int) $kelas['id']]);
+        });
+        return $this->success('/kelas/' . (int) $kelas['id'] . '/siswa', 'Siswa ' . $data['nama'] . ' ditambahkan ke kelas ' . $kelas['nama'] . '.');
+    }
+
+    /**
+     * Wali kelas mengubah nama, JK, NIS, NISN, dan status (Aktif / Pindah / Keluar). Kelas tetap.
+     * Siswa yang menjadi Pindah/Keluar dilepas dari jabatan sekretaris (akunnya dinonaktifkan).
+     * Dicatat di audit log.
      */
     public function updateSiswa(Request $request, string $kelas, string $id): Response
     {
         $kelas = $this->kelasAtau404((int) $kelas);
         $siswa = $this->siswaKelas($kelas, (int) $id);
-        $nis = preg_replace('/\s+/', '', $request->string('nis')) ?? '';
-        $data = [
-            'nama'          => $request->string('nama'),
-            'jenis_kelamin' => strtoupper($request->string('jenis_kelamin')),
-            'nis'           => $nis === '' ? null : $nis,
-            'nisn'          => preg_replace('/\s+/', '', $request->string('nisn')) ?? '',
-            'status'        => $siswa['status'],
-        ];
+        $status = $request->string('status', $siswa['status']);
+        if ($siswa['status'] === 'lulus') {
+            $status = 'lulus'; // Lulus hanya diubah Admin
+        }
+        $data = $this->inputSiswa($request) + ['status' => $status];
         $path = '/kelas/' . (int) $kelas['id'] . '/siswa/' . (int) $siswa['id'] . '/ubah';
-        $errors = Siswa::validasi($data, (int) $siswa['id']);
+        $errors = $this->validasiSiswa($data, (int) $siswa['id'], (int) $kelas['semester_id']);
+        if ($siswa['status'] !== 'lulus' && !in_array($status, self::STATUS_WALI, true)) {
+            $errors['status'] = 'Status harus Aktif, Pindah, atau Keluar.';
+        }
         if ($errors !== []) {
             return $this->backWithErrors($path, $errors, $request->allPost());
         }
         $akunLama = User::untukSiswa((int) $siswa['id']);
-        Database::transaction(function () use ($siswa, $data, $kelas) {
+        $jadiNonaktif = $siswa['status'] === 'aktif' && $status !== 'aktif';
+        $sekretarisDilepas = $jadiNonaktif && Database::value(
+            'SELECT 1 FROM sekretaris_kelas WHERE kelas_id = :k AND siswa_id = :s',
+            ['k' => (int) $kelas['id'], 's' => (int) $siswa['id']]
+        ) !== null;
+        Database::transaction(function () use ($siswa, $data, $kelas, $sekretarisDilepas) {
             Siswa::update((int) $siswa['id'], $data);
-            $lama = array_intersect_key($siswa, array_flip(['nama', 'jenis_kelamin', 'nis', 'nisn']));
+            if ($sekretarisDilepas) {
+                SekretarisKelas::hapusSiswaDariKelas((int) $kelas['id'], (int) $siswa['id']);
+            }
+            $lama = array_intersect_key($siswa, array_flip(['nama', 'jenis_kelamin', 'nis', 'nisn', 'status']));
             $baru = array_intersect_key($data, $lama);
-            AuditLog::catat('ubah', 'siswa', (int) $siswa['id'], $lama, $baru + ['oleh' => 'wali_kelas', 'kelas_id' => (int) $kelas['id']]);
+            AuditLog::catat('ubah', 'siswa', (int) $siswa['id'], $lama, $baru + [
+                'oleh'               => 'wali_kelas',
+                'kelas_id'           => (int) $kelas['id'],
+                'sekretaris_dilepas' => $sekretarisDilepas,
+            ]);
         });
         $pesan = 'Data ' . $data['nama'] . ' disimpan.';
+        if ($status !== $siswa['status']) {
+            $pesan .= ' Status: ' . label_status_siswa($status) . '.';
+        }
+        if ($sekretarisDilepas) {
+            $pesan .= ' Jabatan sekretarisnya dilepas dan akunnya dinonaktifkan.';
+        }
         $akunBaru = User::untukSiswa((int) $siswa['id']);
-        if ($akunLama !== null && $akunBaru !== null && $akunLama['username'] !== $akunBaru['username']) {
+        if (!$sekretarisDilepas && $akunLama !== null && $akunBaru !== null && $akunLama['username'] !== $akunBaru['username']) {
             $pesan .= ' Username akun sekretaris diperbarui menjadi ' . $akunBaru['username'] . '.';
         }
         return $this->success('/kelas/' . (int) $kelas['id'] . '/siswa', $pesan);
+    }
+
+    /**
+     * @return array{nama:string, jenis_kelamin:string, nis:?string, nisn:string}
+     */
+    private function inputSiswa(Request $request): array
+    {
+        $nis = preg_replace('/\s+/', '', $request->string('nis')) ?? '';
+        return [
+            'nama'          => $request->string('nama'),
+            'jenis_kelamin' => strtoupper($request->string('jenis_kelamin')),
+            'nis'           => $nis === '' ? null : $nis,
+            'nisn'          => preg_replace('/\s+/', '', $request->string('nisn')) ?? '',
+        ];
+    }
+
+    /**
+     * Validasi seperti Admin; pesan NIS/NISN ganda menyebut pemiliknya dan kelasnya agar Wali Kelas
+     * tahu harus menghubungi Admin (pemindahan antarkelas hanya oleh Admin).
+     */
+    private function validasiSiswa(array $data, ?int $kecualiId, int $semesterId): array
+    {
+        $errors = Siswa::validasi($data, $kecualiId);
+        foreach (['nis' => 'NIS', 'nisn' => 'NISN'] as $kolom => $label) {
+            if (($errors[$kolom] ?? '') !== $label . ' sudah dipakai siswa lain.' || $data[$kolom] === null) {
+                continue;
+            }
+            $lain = Database::fetch(
+                "SELECT s.nama, s.status, k.nama AS kelas
+                   FROM siswa s
+                   LEFT JOIN anggota_kelas a ON a.siswa_id = s.id AND a.semester_id = :sm
+                   LEFT JOIN kelas k ON k.id = a.kelas_id
+                  WHERE s.$kolom = :v AND s.id <> :id LIMIT 1",
+                ['sm' => $semesterId, 'v' => $data[$kolom], 'id' => $kecualiId ?? 0]
+            );
+            if ($lain !== null) {
+                $errors[$kolom] = sprintf(
+                    '%s sudah dipakai %s (%s, status %s). Untuk memindahkan siswa ke kelas ini, hubungi Admin.',
+                    $label,
+                    $lain['nama'],
+                    $lain['kelas'] !== null ? 'kelas ' . $lain['kelas'] : 'belum masuk kelas di semester ini',
+                    label_status_siswa($lain['status'])
+                );
+            }
+        }
+        return $errors;
     }
 
     // -----------------------------------------------------------------

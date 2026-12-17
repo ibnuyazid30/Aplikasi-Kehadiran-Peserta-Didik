@@ -47,6 +47,16 @@
     }
 }
 
+/* Baris input kehadiran: di layar lebar nama di kiri & tombol di kanan;
+   di HP nama selalu satu baris penuh dan tombol status selebar baris (rapi dan mudah disentuh). */
+.baris-kehadiran { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.baris-kehadiran .nama-siswa { flex: 1 1 12rem; min-width: 0; }
+@media (max-width: 575.98px) {
+    .baris-kehadiran .nama-siswa { flex-basis: 100%; }
+    .baris-kehadiran .btn-group { width: 100%; }
+    .baris-kehadiran .btn-group .btn { flex: 1 1 0; }
+}
+
 /* Rekap bulanan (matriks) */
 table.matriks th.tgl, table.matriks td.tgl { min-width: 1.9rem; padding-left: .15rem; padding-right: .15rem; text-align: center; }
 table.matriks th.hari { font-weight: normal; font-size: .7rem; }
