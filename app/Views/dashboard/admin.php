@@ -3,6 +3,7 @@
  * @var ?array $semester
  * @var ?array $ringkasan
  * @var DateTimeImmutable $sekarang
+ * @var string|null $peringatanBackup
  */
 
 use App\Models\Semester;
@@ -14,6 +15,13 @@ $pct = static fn (int $a, int $b): ?float => $b > 0 ? $a / $b * 100 : null;
     <h1 class="h4 mb-0">Beranda Admin</h1>
     <span class="text-muted small"><?= e(tanggal_indo($sekarang->format('Y-m-d'), true)) ?>, pukul <?= e($sekarang->format('H:i')) ?></span>
 </div>
+
+<?php if ($peringatanBackup !== null): ?>
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><strong>Backup:</strong> <?= e($peringatanBackup) ?></span>
+        <a href="<?= e(url('/admin/backup')) ?>" class="btn btn-sm btn-outline-secondary">Lihat Backup</a>
+    </div>
+<?php endif; ?>
 
 <?php if ($semester === null): ?>
     <div class="alert alert-info">

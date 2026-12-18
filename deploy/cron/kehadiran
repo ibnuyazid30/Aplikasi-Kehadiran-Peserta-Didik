@@ -1,10 +1,13 @@
 # =====================================================================
-# Sistem Kehadiran Siswa - pembersihan berkala (setiap hari pukul 02.15-02.25)
+# Sistem Kehadiran Siswa - backup harian (01.30) & pembersihan berkala (02.15-02.25)
 # Salin ke: /etc/cron.d/kehadiran   (pemilik root, mode 644)
 # Sesuaikan /var/www/kehadiran bila aplikasi berada di folder lain.
 # =====================================================================
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Backup database + .env + logo ke /var/backups/kehadiran (simpan 14 hari). Log: /var/log/kehadiran-backup.log
+30 1 * * * root /bin/bash /var/www/kehadiran/deploy/backup.sh --dir=/var/www/kehadiran >/dev/null 2>&1
 
 # Log aplikasi (storage/logs/*.log) yang lebih tua dari 90 hari.
 15 2 * * * www-data find /var/www/kehadiran/storage/logs -type f -name '*.log' -mtime +90 -delete

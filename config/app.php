@@ -24,6 +24,9 @@ return [
     // Kalender libur nasional (iCal) untuk tombol "Ambil Libur Nasional"; kosong = Google Kalender Indonesia.
     'hari_libur_ics' => env('HARI_LIBUR_ICS_URL'),
 
+    // Folder backup (ditulis deploy/backup.sh dan update.sh, dibaca halaman Backup Admin).
+    'backup_dir' => rtrim((string) env('BACKUP_DIR', '/var/backups/kehadiran'), '/'),
+
     'password' => [
         'min_length' => 5,
         // bcrypt hanya memakai 72 byte pertama, jadi password lebih panjang ditolak.
