@@ -71,8 +71,8 @@ if (( LANJUTAN == 0 )); then
     ( umask 077
       mysqldump --protocol=socket -uroot --single-transaction --triggers --routines "$DB_NAMA" 2>>"$LOG" | gzip >"$FILE_BACKUP" ) \
         || { rm -f "$FILE_BACKUP"; mati "Backup database gagal; pembaruan dibatalkan (lihat $LOG)."; }
-    # Bisa dibaca aplikasi web (halaman Backup, hanya Admin).
-    chgrp "$GRUP_WEB" "$FILE_BACKUP" && chmod 640 "$FILE_BACKUP"
+    # Bisa dibaca aplikasi web (halaman Backup, hanya Admin), termasuk backup lama (dulu mode 600).
+    find "$BACKUP_DIR" -maxdepth 1 -type f \( -name '*.sql.gz' -o -name '*.tar.gz' \) -exec chgrp "$GRUP_WEB" {} + -exec chmod 640 {} +
     echo "    Backup: $FILE_BACKUP"
     # Masa simpan: hanya SIMPAN_BACKUP_UPDATE backup pembaruan terakhir (backup harian diatur backup.sh).
     find "$BACKUP_DIR" -maxdepth 1 -type f -regextype posix-extended -regex ".*/${DB_NAMA}-[0-9]{8}-[0-9]{6}\.sql\.gz" -printf '%f\n' \
