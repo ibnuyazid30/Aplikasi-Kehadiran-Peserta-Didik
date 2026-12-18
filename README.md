@@ -23,6 +23,9 @@ Daftar isi:
 10. [Pemecahan masalah](#10-pemecahan-masalah)
 11. [Skenario uji manual](#11-skenario-uji-manual)
 
+Untuk pengembang/perawat aplikasi: **[docs/TEKNIS.md](docs/TEKNIS.md)** (arsitektur, aturan bisnis
+dan letak kodenya, resep perawatan) dan tes otomatis `composer test`.
+
 ---
 
 ## 1. Persyaratan
@@ -46,9 +49,10 @@ bin/            buat-admin.php (membuat akun Admin pertama / reset password Admi
 config/         app.php, database.php, routes.php
 database/       schema.sql, seed.sql (data demo), contoh_csv/ (CSV uji berisi baris error)
 deploy/         install.sh (instalasi otomatis), update.sh (pembaruan), backup.sh (backup harian), nginx/, apache/, php/, cron/
-docs/           SKENARIO_UJI.md (daftar skenario uji manual per peran)
+docs/           TEKNIS.md (dokumentasi teknis), SKENARIO_UJI.md (daftar skenario uji manual per peran)
 public/         index.php (front controller), assets/ (CSS, JS, Chart.js lokal), templates/ (template CSV)
 storage/        logs/, uploads/ (logo), imports/ (CSV sementara), cache/ (statistik, login, PDF)
+tests/          tes otomatis PHPUnit (composer test; lihat docs/TEKNIS.md bagian 11)
 vendor/         dibuat oleh composer install
 .env.example    contoh konfigurasi lingkungan
 ```
@@ -740,3 +744,9 @@ Daftar skenario uji per peran (Admin, Wali Kelas, Guru Mapel, Sekretaris, keaman
 seluruh uji wajib spesifikasi, ada di [`docs/SKENARIO_UJI.md`](docs/SKENARIO_UJI.md). Skenario
 memakai data dan akun demo dari [bagian 4](#4-data-demo-dan-akun-demo). File CSV uji (berisi
 baris valid dan baris error) ada di `database/contoh_csv/`.
+
+Selain uji manual, aplikasi punya **tes otomatis** (PHPUnit) untuk aturan inti: jadwal mingguan,
+rumus rekap, aturan input kehadiran, trigger database, login/CSRF, dan hak akses per peran.
+Jalankan di komputer pengembang (bukan server produksi) dengan `composer test`; tes juga berjalan
+otomatis di GitHub untuk setiap pull request. Cara menyiapkan database uji ada di
+[`docs/TEKNIS.md` bagian 11](docs/TEKNIS.md#11-tes-otomatis).

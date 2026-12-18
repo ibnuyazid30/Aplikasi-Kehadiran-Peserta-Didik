@@ -1,0 +1,54 @@
+# Tes otomatis setiap push dan pull request (docs/TEKNIS.md bagian "Tes otomatis").
+name: Tes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rahasia-ci
+          MYSQL_DATABASE: kehadiran_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -prahasia-ci"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: 3306
+      TEST_DB_DATABASE: kehadiran_test
+      TEST_DB_USERNAME: root
+      TEST_DB_PASSWORD: rahasia-ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, fileinfo, gd
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - name: Pasang dependensi
+        run: composer install --no-interaction --no-progress
+
+      - name: Jalankan tes
+        run: composer test
