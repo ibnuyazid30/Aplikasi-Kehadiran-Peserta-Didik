@@ -8,8 +8,10 @@
 
 use App\Models\Pengaturan;
 
+$adaLogo = false;
 try {
     $namaSekolah = Pengaturan::get('nama_sekolah', (string) config('app.name'));
+    $adaLogo = (string) Pengaturan::get('logo_sekolah', '') !== '';
 } catch (Throwable) {
     // Database belum tersedia (mis. halaman error koneksi).
     $namaSekolah = (string) config('app.name', 'Sistem Kehadiran Siswa');
@@ -28,10 +30,11 @@ try {
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 </head>
 <body class="bg-body-tertiary">
-<main class="container py-4 py-md-5">
+<main class="container py-5">
     <div class="row justify-content-center">
         <div class="col-12 col-sm-10 col-md-7 col-lg-5 col-xl-4">
-            <div class="text-center mb-4">
+            <div class="text-center mb-4 guest-brand">
+                <span class="brand-mark mb-3<?= $adaLogo ? ' brand-mark-logo' : '' ?>" aria-hidden="true"><?php if ($adaLogo): ?><img src="<?= e(url('/logo')) ?>" alt=""><?php else: ?><?= e(mb_strtoupper(mb_substr($namaSekolah, 0, 1))) ?><?php endif; ?></span>
                 <h1 class="h5 mb-0"><?= e($namaSekolah) ?></h1>
                 <div class="text-muted small"><?= e((string) config('app.name')) ?></div>
             </div>
