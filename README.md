@@ -45,7 +45,7 @@ app/            Controllers, Models, Middleware, Services, Views, Core (router, 
 bin/            buat-admin.php (membuat akun Admin pertama / reset password Admin)
 config/         app.php, database.php, routes.php
 database/       schema.sql, seed.sql (data demo), contoh_csv/ (CSV uji berisi baris error)
-deploy/         install.sh (instalasi otomatis), update.sh (pembaruan), nginx/, apache/, php/, cron/
+deploy/         install.sh (instalasi otomatis), update.sh (pembaruan), backup.sh (backup harian), nginx/, apache/, php/, cron/
 docs/           SKENARIO_UJI.md (daftar skenario uji manual per peran)
 public/         index.php (front controller), assets/ (CSS, JS, Chart.js lokal), templates/ (template CSV)
 storage/        logs/, uploads/ (logo), imports/ (CSV sementara), cache/ (statistik, login, PDF)
@@ -376,13 +376,18 @@ cd /var/www/kehadiran && sudo -u www-data php bin/buat-admin.php
 Skrip yang sama dipakai untuk me-reset password Admin yang lupa: masukkan username Admin yang
 sudah ada lalu jawab `y`. Penguncian login yang sedang berlaku ikut dibuka.
 
-### 3.10 Pembersihan berkala (cron)
+### 3.10 Backup harian & pembersihan berkala (cron)
 
-Menghapus log yang lebih tua dari 90 hari dan file sementara (sisa CSV import, penguncian
-login, gambar grafik PDF) yang lebih tua dari 1 hari:
+Setiap hari pukul 01.30 menjalankan `deploy/backup.sh` (lihat [bagian 9](#9-pembaruan-aplikasi-backup-dan-perawatan)),
+lalu pukul 02.15–02.25 menghapus log yang lebih tua dari 90 hari dan file sementara (sisa CSV
+import, penguncian login, gambar grafik PDF) yang lebih tua dari 1 hari:
 
 ```bash
 sudo cp /var/www/kehadiran/deploy/cron/kehadiran /etc/cron.d/kehadiran && sudo chmod 644 /etc/cron.d/kehadiran
+```
+
+```bash
+sudo mkdir -p /var/backups/kehadiran && sudo chown root:www-data /var/backups/kehadiran && sudo chmod 750 /var/backups/kehadiran
 ```
 
 Buka `https://absensi.sekolah.sch.id`, login sebagai Admin, lalu lanjut ke
@@ -631,8 +636,14 @@ sudo bash /var/www/kehadiran/deploy/update.sh
 ```
 
 Skrip ini berurutan: backup database ke `/var/backups/kehadiran/NAMADB-TANGGAL-JAM.sql.gz`
-(hanya bisa dibaca root) → `git pull --ff-only` → `composer install --no-dev` → penyesuaian
-struktur database → mengatur ulang hak akses folder → reload PHP-FPM dan web server. Bila satu
+(10 terakhir disimpan) → `git pull --ff-only` → `composer install --no-dev` → penyesuaian
+struktur database → mengatur ulang hak akses folder → memasang ulang jadwal cron (3.10) →
+reload PHP-FPM dan web server. Bila `git pull` membawa versi baru `update.sh`, langkah sesudahnya
+otomatis dijalankan dengan versi baru.
+
+> **Sekali saja:** server yang diperbarui dari versi sebelum fitur backup harian masih menjalankan
+> `update.sh` versi lama, sehingga jadwal backup belum terpasang. Jalankan `update.sh` **dua kali**
+> (yang kedua memasang cron backup), lalu uji dengan `sudo bash /var/www/kehadiran/deploy/backup.sh`. Bila satu
 langkah gagal, skrip berhenti (backup gagal = kode tidak disentuh). `schema.sql` **tidak pernah**
 dijalankan oleh skrip ini; penyesuaian struktur hanya berupa `ALTER` kecil yang aman diulang dan
 tidak menghapus data (saat ini: jenis import `kelas` pada `import_log.jenis`; kolom
@@ -663,24 +674,43 @@ Dan, sekali saja bila kolom `berlaku_mulai` belum ada di tabel `jadwal` (cek den
 sudo mysql kehadiran -e "ALTER TABLE jadwal ADD COLUMN berlaku_mulai DATE NULL AFTER guru_id, ADD COLUMN berlaku_sampai DATE NULL AFTER berlaku_mulai, ADD KEY idx_jadwal_slot_kelas (semester_id, kelas_id, hari, jam_ke), ADD KEY idx_jadwal_slot_guru (semester_id, guru_id, hari, jam_ke), DROP INDEX uk_jadwal_kelas, DROP INDEX uk_jadwal_guru"
 ```
 
-**Backup database** (setiap hari disarankan; simpan salinannya di luar server):
+**Backup harian otomatis.** Cron (3.10) menjalankan `deploy/backup.sh` setiap hari pukul 01.30.
+Hasilnya di `/var/backups/kehadiran/` (folder lain: isi `BACKUP_DIR` di `.env`):
+
+| File | Isi | Disimpan |
+|---|---|---|
+| `NAMADB-harian-TANGGAL-JAM.sql.gz` | seluruh database | 14 hari |
+| `NAMADB-berkas-TANGGAL-JAM.tar.gz` | `.env` dan `storage/uploads/` (logo) | 14 hari |
+| `NAMADB-TANGGAL-JAM.sql.gz` | database sebelum `update.sh` | 10 terakhir |
+
+Folder dan file hanya bisa dibaca root dan grup `www-data` (aplikasi). Log ada di
+`/var/log/kehadiran-backup.log`. Backup manual kapan saja:
 
 ```bash
-sudo mysqldump --single-transaction --triggers --routines kehadiran | gzip > ~/kehadiran-$(date +%F).sql.gz
+sudo bash /var/www/kehadiran/deploy/backup.sh
 ```
 
-Selain database, backup juga `/var/www/kehadiran/.env` dan `/var/www/kehadiran/storage/uploads/`
-(logo sekolah).
+Admin dapat melihat dan mengunduh backup di menu **Sistem → Backup** (wajib memasukkan ulang
+password; setiap unduhan dicatat di audit log). **Simpan salinan di luar server secara berkala**
+(mis. unduh seminggu sekali ke flashdisk atau penyimpanan awan sekolah): backup di server ikut
+hilang bila server rusak. Beranda Admin menampilkan peringatan bila backup terakhir gagal, belum
+pernah berjalan, atau sudah lebih dari 2 hari.
 
-**Pemulihan**:
+**Pemulihan** (database ditimpa isi backup; lakukan di luar jam sekolah):
 
 ```bash
-gunzip -c ~/kehadiran-TANGGAL.sql.gz | sudo mysql kehadiran
+gunzip -c /var/backups/kehadiran/kehadiran-harian-TANGGAL-JAM.sql.gz | sudo mysql kehadiran
+```
+
+Berkas (`.env`, logo), bila perlu:
+
+```bash
+sudo tar -C /var/www/kehadiran -xzf /var/backups/kehadiran/kehadiran-berkas-TANGGAL-JAM.tar.gz
 ```
 
 **Log**: error aplikasi di `storage/logs/app-YYYY-MM-DD.log`, error PHP di
 `storage/logs/php-error.log`, akses dan error web server di
-`/var/log/nginx/kehadiran.*.log`. Cron di 3.10 menghapus log yang lebih tua dari 90 hari.
+`/var/log/nginx/kehadiran.*.log`, backup di `/var/log/kehadiran-backup.log`. Cron di 3.10 menghapus log yang lebih tua dari 90 hari.
 
 **Cache statistik** disimpan di `storage/cache/` paling lama 10 menit dan otomatis dihapus
 setiap ada input kehadiran. Perubahan lain (jadwal, hari libur, pengaturan ambang) terlihat di

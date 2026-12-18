@@ -11,9 +11,10 @@ use App\Models\Jadwal;
 use App\Models\Kehadiran;
 use App\Models\Kelas;
 use App\Models\Semester;
+use App\Services\BackupService;
 
 /**
- * Beranda. Admin mendapat Beranda Admin (tingkat pengisian & kehadiran hari ini);
+ * Beranda. Admin mendapat Beranda Admin (tingkat pengisian & kehadiran hari ini, peringatan backup);
  * peran lain melihat identitas dan penugasan di semester aktif.
  */
 final class DashboardController extends Controller
@@ -58,6 +59,7 @@ final class DashboardController extends Controller
             'semester'  => $semester,
             'ringkasan' => $ringkasan,
             'sekarang'  => $sekarang,
+            'peringatanBackup' => BackupService::peringatan(),
         ]);
     }
 }

@@ -57,6 +57,29 @@ final class Response
     }
 
     /**
+     * Respons unduhan langsung dari file di disk (dialirkan, tidak dimuat ke memori),
+     * untuk file besar seperti backup database.
+     */
+    public static function berkas(string $path, string $filename, string $contentType): self
+    {
+        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', $filename) ?: 'unduhan';
+        $response = new self('', 200, [
+            'Content-Type'           => $contentType,
+            'Content-Disposition'    => 'attachment; filename="' . $safe . '"',
+            'Cache-Control'          => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Length'         => (string) filesize($path),
+        ]);
+        $response->streamer = static function () use ($path): void {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            readfile($path);
+        };
+        return $response;
+    }
+
+    /**
      * Respons file inline (mis. PDF ditampilkan di browser).
      */
     public static function inline(string $content, string $filename, string $contentType): self
@@ -98,6 +121,10 @@ final class Response
             foreach ($this->headers as $name => $value) {
                 header($name . ': ' . $value);
             }
+        }
+        if ($this->streamer !== null) {
+            ($this->streamer)();
+            return;
         }
         echo $this->body;
     }

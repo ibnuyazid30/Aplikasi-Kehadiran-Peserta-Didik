@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 use App\Controllers\Admin\AkunController;
+use App\Controllers\Admin\BackupController;
 use App\Controllers\Admin\CetakController;
 use App\Controllers\Admin\GuruController;
 use App\Controllers\Admin\HariLiburController;
@@ -148,6 +149,8 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin']], f
     $r->get('/akun', [AkunController::class, 'index']);
     $r->post('/akun/{id:\d+}/reset', [AkunController::class, 'reset']);
     $r->post('/akun/{id:\d+}/status', [AkunController::class, 'status']);
+    $r->get('/backup', [BackupController::class, 'index']);
+    $r->post('/backup/unduh', [BackupController::class, 'unduh']);
 
     // Koreksi kehadiran: pilih kelas -> halaman Data Kehadiran kelas (di bawah)
     $r->get('/koreksi', [KoreksiController::class, 'index']);

@@ -463,7 +463,7 @@ langkah "Mengatur hak akses folder"
 chown -R root:www-data "$DIR"
 find "$DIR" -path "$DIR/.git" -prune -o -type d -exec chmod 750 {} +
 find "$DIR" -path "$DIR/.git" -prune -o -type f -exec chmod 640 {} +
-chmod 750 "$DIR/deploy/install.sh" "$DIR/deploy/update.sh" 2>/dev/null || true
+chmod 750 "$DIR/deploy/install.sh" "$DIR/deploy/update.sh" "$DIR/deploy/backup.sh" 2>/dev/null || true
 mkdir -p "$DIR/storage/logs" "$DIR/storage/uploads" "$DIR/storage/imports" "$DIR/storage/cache"
 chown -R www-data:www-data "$DIR/storage"
 find "$DIR/storage" -type d -exec chmod 770 {} +
@@ -509,9 +509,16 @@ else
     layanan reload apache2 || mati "Apache tidak bisa dijalankan; periksa apakah port 80/443 dipakai program lain (lihat $LOG)."
 fi
 
-langkah "Memasang jadwal pembersihan berkala (cron)"
+langkah "Memasang jadwal backup harian & pembersihan berkala (cron)"
 sed "s|/var/www/kehadiran|$DIR|g" "$DIR/deploy/cron/kehadiran" >/etc/cron.d/kehadiran
 chmod 644 /etc/cron.d/kehadiran
+# Folder backup: ditulis root (cron), dibaca aplikasi web (halaman Backup, hanya Admin).
+BACKUP_DIR="$(baca_env BACKUP_DIR)"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/kehadiran}"
+mkdir -p "$BACKUP_DIR"
+chown root:www-data "$BACKUP_DIR"
+chmod 750 "$BACKUP_DIR"
+catat "Backup harian pukul 01.30 ke $BACKUP_DIR (simpan 14 hari)."
 
 if [[ "$UFW" == "ya" ]]; then
     langkah "Mengaktifkan firewall ufw"
@@ -593,3 +600,4 @@ echo
 echo "Langkah berikutnya: login sebagai Admin, buka Pengaturan Sekolah (nama, logo, Kepala Sekolah,"
 echo "Password Default Guru & Sekretaris), lalu Semester & Kenaikan -> + Buka Semester Baru (README bagian 5)."
 echo "Pembaruan aplikasi: sudo bash $DIR/deploy/update.sh"
+echo "Backup manual (otomatis tiap hari 01.30): sudo bash $DIR/deploy/backup.sh"

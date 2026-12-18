@@ -60,6 +60,7 @@ final class Menu
                 'items' => [
                     ['label' => 'Pengaturan Sekolah', 'url' => '/admin/pengaturan', 'aktif' => '/admin/pengaturan'],
                     ['label' => 'Manajemen Akun', 'url' => '/admin/akun', 'aktif' => '/admin/akun'],
+                    ['label' => 'Backup', 'url' => '/admin/backup', 'aktif' => '/admin/backup'],
                 ],
             ];
         }
