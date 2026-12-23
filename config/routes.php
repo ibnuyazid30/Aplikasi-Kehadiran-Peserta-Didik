@@ -185,6 +185,7 @@ $router->group(['prefix' => '/kelas/{kelas:\d+}', 'middleware' => ['auth', 'role
     $r->post('/siswa', [WaliKelasController::class, 'simpanSiswa'], ['bukan_arsip']);
     $r->get('/siswa/{id:\d+}/ubah', [WaliKelasController::class, 'editSiswa'], ['bukan_arsip']);
     $r->post('/siswa/{id:\d+}', [WaliKelasController::class, 'updateSiswa'], ['bukan_arsip']);
+    $r->get('/siswa/{id:\d+}/riwayat', [WaliKelasController::class, 'riwayatSiswa']);
 
     $r->get('/sekretaris', [WaliKelasController::class, 'sekretaris']);
     $r->post('/sekretaris', [WaliKelasController::class, 'angkat'], ['bukan_arsip']);

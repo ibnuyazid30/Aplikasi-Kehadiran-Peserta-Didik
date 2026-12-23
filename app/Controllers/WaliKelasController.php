@@ -15,6 +15,7 @@ use App\Models\Semester;
 use App\Models\SekretarisKelas;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\StatistikService;
 use RuntimeException;
 
 /**
@@ -42,6 +43,27 @@ final class WaliKelasController extends KehadiranBaseController
             'kelas'    => $kelas,
             'semester' => Semester::find((int) $kelas['semester_id']),
             'siswa'    => $this->anggota((int) $kelas['id']),
+        ]);
+    }
+
+    /**
+     * Riwayat ketidakhadiran satu siswa kelas ini (hanya baca), dibuka dari "Siswa Perlu Perhatian" di Beranda.
+     */
+    public function riwayatSiswa(Request $request, string $kelas, string $id): Response
+    {
+        $kelas = $this->kelasAtau404((int) $kelas);
+        $siswa = $this->siswaKelas($kelas, (int) $id);
+        $f = StatistikService::filter((int) $kelas['semester_id'], $request->string('dari'), $request->string('sampai'), 0, 0);
+        if ($f === null || (int) $f['semester']['id'] !== (int) $kelas['semester_id']) {
+            throw new HttpException(404, 'Semester kelas ini belum berjalan.');
+        }
+        return $this->view('admin/statistik/siswa', [
+            'title'   => 'Riwayat ' . $siswa['nama'],
+            'siswa'   => $siswa,
+            'f'       => $f,
+            'riwayat' => StatistikService::riwayatSiswa((int) $siswa['id'], $f),
+            'kelas'   => ['kelas_nama' => $kelas['nama']],
+            'kembali' => ['Kembali ke Beranda', url('/')],
         ]);
     }
 

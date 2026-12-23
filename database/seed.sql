@@ -53,7 +53,9 @@ REPLACE INTO pengaturan (`key`, `value`) VALUES
     ('password_default_sekretaris_hash', '$2y$10$K7sDIG7Os8pCOkZUjc/.QupOF8jCMbA8id/fmmZfV58ZGWkXAQY9.'),
     ('batas_edit_hari', '3'),
     ('ambang_rajin', '90'),
-    ('ambang_cukup', '70');
+    ('ambang_cukup', '70'),
+    ('batas_alpa_hari', '3'),
+    ('batas_cabut_jam', '4');
 
 -- ---------------------------------------------------------------------
 -- Mata pelajaran

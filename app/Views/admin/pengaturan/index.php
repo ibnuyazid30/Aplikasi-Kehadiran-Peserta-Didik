@@ -3,6 +3,9 @@
  * @var array<string, ?string> $p
  * @var list<string> $zonaWaktu
  */
+
+use App\Services\PeringatanService;
+
 $errors = form_errors();
 $v = static fn (string $key) => (string) old($key, (string) ($p[$key] ?? ''));
 $adaPwGuru = ($p['password_default_guru_hash'] ?? '') !== '';
@@ -130,6 +133,22 @@ $logoPemda = (string) ($p['logo_pemda'] ?? '');
                         </div>
                         <div class="col-12 small text-muted">
                             Kategori: Rajin &ge; ambang Rajin; Cukup &ge; ambang Cukup; selain itu Kurang.
+                        </div>
+                        <div class="col-6">
+                            <label for="batas_alpa_hari" class="form-label">Batas Alpa (hari)</label>
+                            <input type="number" id="batas_alpa_hari" name="batas_alpa_hari" min="0" max="<?= PeringatanService::HARI ?>" required
+                                   class="form-control<?= invalid($errors, 'batas_alpa_hari') ?>" value="<?= e($v('batas_alpa_hari')) ?>">
+                            <?= feedback($errors, 'batas_alpa_hari') ?>
+                        </div>
+                        <div class="col-6">
+                            <label for="batas_cabut_jam" class="form-label">Batas Cabut (jam)</label>
+                            <input type="number" id="batas_cabut_jam" name="batas_cabut_jam" min="0" max="100" required
+                                   class="form-control<?= invalid($errors, 'batas_cabut_jam') ?>" value="<?= e($v('batas_cabut_jam')) ?>">
+                            <?= feedback($errors, 'batas_cabut_jam') ?>
+                        </div>
+                        <div class="col-12 small text-muted">
+                            Siswa yang mencapai salah satu batas dalam <?= PeringatanService::HARI ?> hari terakhir tampil di Beranda Wali Kelas dan Admin.
+                            Isi 0 untuk mematikan.
                         </div>
                     </div>
                 </div>

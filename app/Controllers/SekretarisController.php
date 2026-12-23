@@ -32,11 +32,15 @@ final class SekretarisController extends KehadiranBaseController
             ];
         }
         $harian = $sesi['harian-0'] ?? null;
+        $alasanTanggal = KehadiranService::alasanTanggalDitolak($kelas, $tanggal);
         return $this->view('sekretaris/index', [
             'title'          => 'Kehadiran Hari Ini',
             'kelas'          => $kelas,
             'tanggal'        => $tanggal,
-            'alasanTanggal'  => KehadiranService::alasanTanggalDitolak($kelas, $tanggal),
+            'alasanTanggal'  => $alasanTanggal,
+            'ringkasan'      => $alasanTanggal === null
+                ? KehadiranService::ringkasanKelas($kelas, $tanggal, now()->format('H:i:s'))
+                : null,
             'harian'         => $harian,
             'harianReadOnly' => KehadiranService::alasanReadOnly('sekretaris', 'harian', $tanggal, $harian, null),
             'jam'            => $jam,

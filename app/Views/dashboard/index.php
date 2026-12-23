@@ -7,8 +7,10 @@
  * @var int $jumlahSiswaWali
  * @var array|null $kelasSekretaris
  * @var array $mengajar
+ * @var array|null $peringatan  siswa perlu perhatian di kelas wali (PeringatanService::daftar)
  */
 
+use App\Core\View;
 use App\Models\Semester;
 
 $totalJam = array_sum(array_map(static fn ($m) => (int) $m['jam_per_minggu'], $mengajar));
@@ -20,6 +22,10 @@ $totalJam = array_sum(array_map(static fn ($m) => (int) $m['jam_per_minggu'], $m
         Belum ada semester yang berstatus <strong>Aktif</strong>.
         <?= in_array('admin', $roles, true) ? 'Buka menu Semester untuk membuat dan mengaktifkan semester.' : 'Hubungi admin sekolah.' ?>
     </div>
+<?php endif; ?>
+
+<?php if ($peringatan !== null): ?>
+    <?= View::partial('dashboard/_peringatan', ['peringatan' => $peringatan, 'semuaKelas' => false]) ?>
 <?php endif; ?>
 
 <div class="row g-3">

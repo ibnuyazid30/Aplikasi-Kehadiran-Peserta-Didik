@@ -4,8 +4,10 @@
  * @var ?array $ringkasan
  * @var DateTimeImmutable $sekarang
  * @var string|null $peringatanBackup
+ * @var array|null $peringatan  siswa perlu perhatian (PeringatanService::daftar)
  */
 
+use App\Core\View;
 use App\Models\Semester;
 
 $r = $ringkasan;
@@ -101,4 +103,8 @@ $pct = static fn (int $a, int $b): ?float => $b > 0 ? $a / $b * 100 : null;
             </table>
         </div>
     </div>
+<?php endif; ?>
+
+<?php if ($peringatan !== null): ?>
+    <div class="mt-3"><?= View::partial('dashboard/_peringatan', ['peringatan' => $peringatan, 'semuaKelas' => true]) ?></div>
 <?php endif; ?>

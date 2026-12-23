@@ -445,7 +445,9 @@ Urutan yang disarankan di server baru (login sebagai Admin):
 
 1. **Pengaturan Sekolah**: isi kop cetak (lihat di bawah), nama dan NIP Kepala Sekolah,
    **Password Default Guru** dan **Password Default Sekretaris** (wajib diisi sebelum
-   membuat akun guru/sekretaris), batas hari edit guru, ambang label keaktifan.
+   membuat akun guru/sekretaris), batas hari edit guru, ambang label keaktifan,
+   Batas Alpa dan Batas Cabut (siswa yang mencapainya dalam 30 hari terakhir tampil di Beranda
+   Wali Kelas dan Admin; 0 = dimatikan).
 2. **Mata Pelajaran**: tambah manual atau import CSV (menu **Import CSV**, unduh template dulu).
 3. **Guru**: tambah manual atau import CSV. Akun login dibuat otomatis dengan Password Default
    Guru dan wajib ganti password saat login pertama. Bagikan daftar akun lewat
@@ -746,7 +748,8 @@ memakai data dan akun demo dari [bagian 4](#4-data-demo-dan-akun-demo). File CSV
 baris valid dan baris error) ada di `database/contoh_csv/`.
 
 Selain uji manual, aplikasi punya **tes otomatis** (PHPUnit) untuk aturan inti: jadwal mingguan,
-rumus rekap, aturan input kehadiran, trigger database, login/CSRF, dan hak akses per peran.
+rumus rekap, peringatan siswa perlu perhatian, aturan input kehadiran, trigger database, login/CSRF,
+dan hak akses per peran.
 Jalankan di komputer pengembang (bukan server produksi) dengan `composer test`; tes juga berjalan
 otomatis di GitHub untuk setiap pull request. Cara menyiapkan database uji ada di
 [`docs/TEKNIS.md` bagian 11](docs/TEKNIS.md#11-tes-otomatis).

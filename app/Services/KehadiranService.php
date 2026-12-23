@@ -149,6 +149,67 @@ final class KehadiranService
         );
     }
 
+    /**
+     * Ringkasan satu kelas pada satu tanggal untuk halaman Sekretaris. Hanya nomor absen, nama, dan status:
+     * NIS/NISN dan keterangan siswa lain tidak diikutkan.
+     *
+     * @return array{harian_terisi:bool, hadir:?int, tidak_hadir:?int,
+     *               siswa:list<array{no_absen:int, nama:string, status:string}>,
+     *               cabut:list<array{no_absen:int, nama:string, jam:list<int>}>,
+     *               jam_selesai:int, jam_terisi:int}
+     *         hadir/tidak_hadir = null bila harian belum diisi (berbeda dari semua hadir)
+     */
+    public static function ringkasanKelas(array $kelas, string $tanggal, string $jamSekarang): array
+    {
+        $sesi = SesiKehadiran::perKelasTanggal((int) $kelas['id'], $tanggal);
+        $anggota = [];
+        foreach (self::siswaKelas((int) $kelas['id']) as $s) {
+            $anggota[(int) $s['id']] = ['no_absen' => (int) $s['no_absen'], 'nama' => $s['nama']];
+        }
+
+        $harian = $sesi['harian-0'] ?? null;
+        $siswa = [];
+        if ($harian !== null) {
+            $catatan = SesiKehadiran::catatan((int) $harian['id']);
+            foreach ($anggota as $id => $a) {
+                if (isset($catatan[$id])) {
+                    $siswa[] = $a + ['status' => $catatan[$id]['status']];
+                }
+            }
+        }
+
+        $jamCabut = [];
+        foreach (Database::fetchAll(
+            "SELECT k.siswa_id, s.jam_ke
+               FROM sesi_kehadiran s JOIN kehadiran k ON k.sesi_id = s.id AND k.status = 'C'
+              WHERE s.kelas_id = :k AND s.tanggal = :t AND s.jenis = 'per_jam'
+              ORDER BY s.jam_ke",
+            ['k' => (int) $kelas['id'], 't' => $tanggal]
+        ) as $r) {
+            $jamCabut[(int) $r['siswa_id']][] = (int) $r['jam_ke'];
+        }
+        $cabut = [];
+        foreach ($anggota as $id => $a) {
+            if (isset($jamCabut[$id])) {
+                $cabut[] = $a + ['jam' => $jamCabut[$id]];
+            }
+        }
+
+        $selesai = array_filter(
+            self::jadwalKelasHari($kelas, $tanggal),
+            static fn (array $j) => $j['jam_selesai'] <= $jamSekarang
+        );
+        return [
+            'harian_terisi' => $harian !== null,
+            'hadir'         => $harian !== null ? count($anggota) - count($siswa) : null,
+            'tidak_hadir'   => $harian !== null ? count($siswa) : null,
+            'siswa'         => $siswa,
+            'cabut'         => $cabut,
+            'jam_selesai'   => count($selesai),
+            'jam_terisi'    => count(array_filter(array_keys($selesai), static fn (int $jamKe) => isset($sesi['per_jam-' . $jamKe]))),
+        ];
+    }
+
     // -----------------------------------------------------------------
     // Hak isi
     // -----------------------------------------------------------------
