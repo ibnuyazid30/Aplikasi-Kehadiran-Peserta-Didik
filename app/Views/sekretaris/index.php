@@ -5,6 +5,7 @@
  * @var array   $kelas
  * @var string  $tanggal
  * @var ?string $alasanTanggal
+ * @var ?array  $ringkasan  KehadiranService::ringkasanKelas(), null bila hari ini tidak bisa diisi
  * @var ?array  $harian
  * @var ?string $harianReadOnly
  * @var array   $jam  jam_ke => ['jadwal' => .., 'sesi' => ?array, 'readOnly' => ?string]
@@ -19,6 +20,10 @@ $bisa = $alasanTanggal === null;
 
 <?php if (!$bisa): ?>
     <div class="alert alert-secondary"><?= e($alasanTanggal) ?></div>
+<?php endif; ?>
+
+<?php if ($ringkasan !== null): ?>
+    <?= View::partial('sekretaris/_ringkasan', ['r' => $ringkasan]) ?>
 <?php endif; ?>
 
 <div class="list-group shadow-sm mb-3">

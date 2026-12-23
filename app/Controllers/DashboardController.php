@@ -12,10 +12,12 @@ use App\Models\Kehadiran;
 use App\Models\Kelas;
 use App\Models\Semester;
 use App\Services\BackupService;
+use App\Services\PeringatanService;
 
 /**
- * Beranda. Admin mendapat Beranda Admin (tingkat pengisian & kehadiran hari ini, peringatan backup);
- * peran lain melihat identitas dan penugasan di semester aktif.
+ * Beranda. Admin mendapat Beranda Admin (tingkat pengisian & kehadiran hari ini, peringatan backup,
+ * siswa perlu perhatian semua kelas); peran lain melihat identitas dan penugasan di semester aktif,
+ * ditambah siswa perlu perhatian di kelasnya bagi Wali Kelas.
  */
 final class DashboardController extends Controller
 {
@@ -44,6 +46,9 @@ final class DashboardController extends Controller
             'jumlahSiswaWali' => $kelasWali ? Kelas::jumlahSiswa((int) $kelasWali['id']) : 0,
             'kelasSekretaris' => $kelasSekretaris,
             'mengajar'        => $mengajar,
+            'peringatan'      => $semester !== null && $kelasWali !== null
+                ? PeringatanService::daftar($semester, (int) $kelasWali['id'], today())
+                : null,
         ]);
     }
 
@@ -60,6 +65,9 @@ final class DashboardController extends Controller
             'ringkasan' => $ringkasan,
             'sekarang'  => $sekarang,
             'peringatanBackup' => BackupService::peringatan(),
+            'peringatan' => $semester !== null
+                ? PeringatanService::daftar($semester, null, $sekarang->format('Y-m-d'))
+                : null,
         ]);
     }
 }

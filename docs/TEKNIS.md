@@ -142,6 +142,8 @@ versi lama yang ditimpa disimpan di `audit_log`.
 | Status harian efektif: input harian; bila tidak ada, S/I/A/D di SEMUA jam terisi (status terbanyak) | `Kehadiran::sqlHarianEfektif` | `RekapTest` |
 | % hadir = (hari terisi − hari tidak hadir) ÷ hari terisi | `RekapService::ringkas` | `RekapTest` |
 | Hari efektif (hari sekolah, bukan Minggu/libur, dalam semester, bukan masa depan) | `RekapService::jenisTanggal`, `StatistikService` (CTE) | `RekapTest` |
+| Siswa Perlu Perhatian di Beranda Wali Kelas (kelasnya) & Admin: alpa ≥ `batas_alpa_hari` hari (bawaan 3) atau cabut ≥ `batas_cabut_jam` jam (bawaan 4) dalam 30 hari terakhir di semester aktif; 0 = dimatikan; cara hitung sama dengan rekap | `PeringatanService`, `Views/dashboard/_peringatan.php` | `PeringatanTest`, `PeringatanHttpTest` |
+| Ringkasan kelas hari ini untuk Sekretaris: hanya no. absen, nama, status; tanpa NIS/NISN, keterangan, atau data hari lain | `KehadiranService::ringkasanKelas`, `Views/sekretaris/_ringkasan.php` | `RingkasanSekretarisTest` |
 | Statistik dihitung SQL agregat; cache 10 menit, dihapus saat kehadiran berubah | `StatistikService` | — |
 | Kenaikan kelas lewat draft yang bisa dilanjutkan | `KenaikanKelasService`, tabel `kenaikan_draft` | — |
 | Import CSV (guru, siswa, mapel, kelas, hari libur) dengan pratinjau; file sementara dihapus | `CsvImportService` | `HariLiburParserTest` (CSV hari libur) |
@@ -166,7 +168,9 @@ versi lama yang ditimpa disimpan di `audit_log`.
 - **Audit:** `AuditLog::catat(aksi, tabel, id, lama, baru)`; kolom `aksi` maksimal 50 karakter.
 - **Pengaturan sekolah** (`Pengaturan::get/int`): `nama_sekolah`, `alamat_sekolah`, `kop_instansi`,
   `logo_sekolah`, `logo_pemda`, `kepala_sekolah_nama`, `kepala_sekolah_nip`, `zona_waktu`,
-  `batas_edit_hari`, `ambang_rajin`, `ambang_cukup`, password default guru/sekretaris (hash).
+  `batas_edit_hari`, `ambang_rajin`, `ambang_cukup`, `batas_alpa_hari`, `batas_cabut_jam`, password default guru/sekretaris (hash).
+  Kunci baru cukup diberi nilai bawaan di kode (`Pengaturan::int($key, $bawaan)`), sehingga server lama
+  tidak perlu migrasi; barisnya dibuat saat Admin menyimpan Pengaturan.
 
 ## 8. Tampilan
 
@@ -264,10 +268,13 @@ Menjalankan sebagian: `vendor/bin/phpunit --testsuite Unit` (tanpa HTTP), `--tes
 | Unit | `BackupServiceTest` | daftar & pola nama file backup, tolak nama berbahaya, peringatan |
 | Database | `JadwalMingguanTest` | mode mingguan, slot terkunci diakhiri, batal perubahan, bentrok per rentang, hak guru, semester tutup/arsip/draft |
 | Database | `RekapTest` | status harian efektif, % hadir, rekap jam & C, hari efektif, periode |
+| Database | `PeringatanTest` | tepat di batas, 30 hari & batas semester, batas dari Pengaturan (0 = mati), hanya siswa aktif, angka sama dengan Rekap Ringkas |
+| Database | `RingkasanSekretarisTest` | jumlah hadir/tidak hadir, harian belum diisi ≠ semua hadir, cabut per jam, jam terisi dari yang sudah selesai |
 | Database | `AturanKehadiranTest` | tanggal yang ditolak, prioritas peran, sekretaris/guru mapel, slot berakhir |
 | Database | `IntegritasDataTest` | trigger arsip, C hanya per jam, satu semester aktif, maks. 2 mapel, sesi unik |
 | Http | `AutentikasiTest` | login/logout, sisa percobaan, ID sesi berganti, cookie, wajib ganti password, CSRF 419 |
 | Http | `HakAksesTest` | semua halaman Admin terbuka (200), 403 lintas peran/kelas, tulis ke arsip ditolak, 404 |
+| Http | `PeringatanHttpTest` | kartu hanya untuk Wali Kelas & Admin, riwayat siswa hanya kelas sendiri, validasi batas di Pengaturan, 10 teratas di Beranda Admin |
 
 ### 11.3 Cara kerja
 

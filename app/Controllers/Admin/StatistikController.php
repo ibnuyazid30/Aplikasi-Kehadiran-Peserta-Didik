@@ -155,9 +155,9 @@ final class StatistikController extends Controller
             'title'   => 'Riwayat ' . $siswa['nama'],
             'siswa'   => $siswa,
             'f'       => $f,
-            'query'   => StatistikService::query($f),
             'riwayat' => StatistikService::riwayatSiswa((int) $siswa['id'], $f),
             'kelas'   => \App\Models\AnggotaKelas::kelasSiswa((int) $f['semester']['id'], (int) $siswa['id']),
+            'kembali' => ['Kembali ke Statistik', url('/admin/statistik', StatistikService::query($f) + ['tab' => 'absensi'])],
         ]);
     }
 

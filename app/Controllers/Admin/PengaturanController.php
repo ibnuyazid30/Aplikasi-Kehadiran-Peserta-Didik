@@ -10,11 +10,13 @@ use App\Core\Session;
 use App\Models\AuditLog;
 use App\Models\Pengaturan;
 use App\Services\PdfService;
+use App\Services\PeringatanService;
 use DateTimeZone;
 use finfo;
 
 /**
- * Pengaturan Sekolah: identitas & kop, password default, batas edit, ambang keaktifan, zona waktu.
+ * Pengaturan Sekolah: identitas & kop, password default, batas edit, ambang keaktifan,
+ * batas alpa/cabut Siswa Perlu Perhatian, zona waktu.
  */
 final class PengaturanController extends AdminController
 {
@@ -36,7 +38,11 @@ final class PengaturanController extends AdminController
     {
         return $this->view('admin/pengaturan/index', [
             'title'      => 'Pengaturan Sekolah',
-            'p'          => Pengaturan::all(),
+            // Instalasi lama belum punya baris batas peringatan: tampilkan nilai bawaan yang sedang dipakai.
+            'p'          => Pengaturan::all() + [
+                'batas_alpa_hari' => (string) PeringatanService::BATAS_ALPA,
+                'batas_cabut_jam' => (string) PeringatanService::BATAS_CABUT,
+            ],
             'zonaWaktu'  => DateTimeZone::listIdentifiers(DateTimeZone::ASIA),
         ]);
     }
@@ -53,6 +59,8 @@ final class PengaturanController extends AdminController
             'batas_edit_hari'     => $request->string('batas_edit_hari'),
             'ambang_rajin'        => $request->string('ambang_rajin'),
             'ambang_cukup'        => $request->string('ambang_cukup'),
+            'batas_alpa_hari'     => $request->string('batas_alpa_hari'),
+            'batas_cabut_jam'     => $request->string('batas_cabut_jam'),
         ];
         $pwGuru = $request->raw('password_default_guru');
         $pwSek = $request->raw('password_default_sekretaris');
@@ -87,6 +95,12 @@ final class PengaturanController extends AdminController
         } elseif ($rajin > 0 && $cukup >= $rajin) {
             $errors['ambang_cukup'] = 'Ambang Cukup harus lebih kecil dari ambang Rajin.';
         }
+        if (!ctype_digit($input['batas_alpa_hari']) || (int) $input['batas_alpa_hari'] > PeringatanService::HARI) {
+            $errors['batas_alpa_hari'] = 'Batas Alpa berupa angka 0 sampai ' . PeringatanService::HARI . ' hari.';
+        }
+        if (!ctype_digit($input['batas_cabut_jam']) || (int) $input['batas_cabut_jam'] > 100) {
+            $errors['batas_cabut_jam'] = 'Batas Cabut berupa angka 0 sampai 100 jam.';
+        }
         $min = (int) config('app.password.min_length', 5);
         foreach (['password_default_guru' => $pwGuru, 'password_default_sekretaris' => $pwSek] as $key => $pw) {
             if ($pw !== '' && (mb_strlen($pw) < $min || strlen($pw) > 72)) {
@@ -119,7 +133,7 @@ final class PengaturanController extends AdminController
 
         $lama = Pengaturan::all();
         foreach ($input as $key => $value) {
-            Pengaturan::set($key, $key === 'batas_edit_hari' || str_starts_with($key, 'ambang') ? (string) (int) $value : $value);
+            Pengaturan::set($key, str_starts_with($key, 'batas_') || str_starts_with($key, 'ambang_') ? (string) (int) $value : $value);
         }
         $berubah = array_keys(array_diff_assoc($input, array_intersect_key($lama, $input)));
         if ($pwGuru !== '') {
