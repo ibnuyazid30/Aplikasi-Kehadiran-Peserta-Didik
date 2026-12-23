@@ -251,6 +251,13 @@ a { text-underline-offset: .2em; }
     .btn {
         min-height: 2.5rem;
     }
+    /* <button> menengahkan isinya sendiri; tautan dan label tidak. */
+    a.btn,
+    label.btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
 }
 
 /* Baris input kehadiran: di layar lebar nama di kiri & tombol di kanan;
