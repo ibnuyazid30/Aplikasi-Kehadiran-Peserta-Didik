@@ -79,7 +79,7 @@ $pct = static fn (int $a, int $b): ?float => $b > 0 ? $a / $b * 100 : null;
     </div>
 
     <div class="card shadow-sm">
-        <div class="card-header fw-semibold">5 kelas yang belum mengisi hari ini</div>
+        <div class="card-header fw-semibold">Kelas yang belum mengisi hari ini (maks. 5)</div>
         <div class="table-responsive">
             <table class="table align-middle mb-0">
                 <thead class="table-light"><tr><th>Kelas</th><th>Wali Kelas</th><th class="text-center">Harian</th><th class="text-center">Jam belum diisi</th></tr></thead>
